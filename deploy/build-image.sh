@@ -13,7 +13,7 @@ trap 'docker rm -f $NAME >/dev/null 2>&1 || true' EXIT
 docker create --name $NAME --cgroup-parent homeworkerp.slice --entrypoint sleep $BASE 3600 >/dev/null
 docker cp -q homework_furniture $NAME:/home/frappe/frappe-bench/apps/homework_furniture
 docker start $NAME >/dev/null
-docker exec -u root $NAME chown -R frappe:frappe apps/homework_furniture
+docker exec -u root $NAME chown -R frappe: apps/homework_furniture
 docker exec -i -e INDIA_COMPLIANCE=$INDIA_COMPLIANCE $NAME bash -euo pipefail <<'IN'
 cd /home/frappe/frappe-bench
 git init -q apps/india_compliance
