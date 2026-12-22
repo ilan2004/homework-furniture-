@@ -20,6 +20,8 @@ bench set-config -g redis_cache redis://redis-cache:6379
 bench set-config -g redis_queue redis://redis-queue:6379
 bench set-config -g redis_socketio redis://redis-queue:6379
 bench set-config -gp socketio_port 9000
+bench set-config -g webserver_host backend
+bench set-config -gp webserver_port 8000
 bench new-site "$SITE_NAME" --mariadb-user-host-login-scope='%' --db-root-username root \
   --db-root-password "$DB_ROOT_PASSWORD" --admin-password "$ADMIN_PASSWORD" \
   --install-app erpnext --install-app india_compliance --install-app homework_furniture 2>&1 | tr '\r' '\n' | grep -v 'Updating DocTypes'
