@@ -1,0 +1,110 @@
+name: homework-erp
+
+x-app: &app
+  image: homework-erp:16.64.0-1
+  pull_policy: never
+  restart: unless-stopped
+  cgroup_parent: homeworkerp.slice
+  volumes:
+    - sites:/home/frappe/frappe-bench/sites
+    - logs:/home/frappe/frappe-bench/logs
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "2" }
+
+services:
+  db:
+    image: mariadb:11.8
+    restart: unless-stopped
+    cgroup_parent: homeworkerp.slice
+    mem_limit: 450m
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=160M
+      - --performance-schema=OFF
+      - --max-connections=60
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?}
+      MARIADB_AUTO_UPGRADE: 1
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    volumes: [db:/var/lib/mysql]
+    logging: *logging
+
+  redis-cache:
+    image: redis:7-alpine
+    restart: unless-stopped
+    cgroup_parent: homeworkerp.slice
+    mem_limit: 80m
+    command: redis-server --maxmemory 56mb --maxmemory-policy allkeys-lru --save "" --appendonly no
+    logging: *logging
+
+  redis-queue:
+    image: redis:7-alpine
+    restart: unless-stopped
+    cgroup_parent: homeworkerp.slice
+    mem_limit: 64m
+    command: redis-server --save "" --appendonly no
+    logging: *logging
+
+  backend:
+    <<: *app
+    mem_limit: 700m
+    command:
+      - /home/frappe/frappe-bench/env/bin/gunicorn
+      - --chdir=/home/frappe/frappe-bench/sites
+      - --bind=0.0.0.0:8000
+      - --workers=1
+      - --threads=4
+      - --worker-class=gthread
+      - --worker-tmp-dir=/dev/shm
+      - --timeout=120
+      - frappe.app:application
+    depends_on:
+      db: { condition: service_healthy }
+
+  websocket:
+    <<: *app
+    mem_limit: 128m
+    command: [node, /home/frappe/frappe-bench/apps/frappe/socketio.js]
+
+  worker:
+    <<: *app
+    mem_limit: 400m
+    command: [bench, worker, --queue, "short,default,long"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  scheduler:
+    <<: *app
+    mem_limit: 200m
+    command: [bench, schedule]
+    depends_on:
+      db: { condition: service_healthy }
+
+  frontend:
+    <<: *app
+    mem_limit: 64m
+    command: [nginx-entrypoint.sh]
+    environment:
+      BACKEND: backend:8000
+      SOCKETIO: websocket:9000
+      FRAPPE_SITE_NAME_HEADER: ${SITE_NAME:-demo.localhost}
+      UPSTREAM_REAL_IP_ADDRESS: 127.0.0.1
+      UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
+      UPSTREAM_REAL_IP_RECURSIVE: "off"
+      PROXY_READ_TIMEOUT: 120
+      CLIENT_MAX_BODY_SIZE: 20m
+    # Loopback only. The server's own nginx is the single way in.
+    ports: ["127.0.0.1:8090:8080"]
+    depends_on: [backend, websocket]
+
+volumes:
+  db:
+  sites:
+  logs:

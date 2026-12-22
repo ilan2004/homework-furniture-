@@ -1,0 +1,10 @@
+# One hard ceiling shared by every container of the demo.
+[Unit]
+Description=Homework ERP demo resource limit
+
+[Slice]
+MemoryMax=2G
+MemorySwapMax=256M
+CPUQuota=100%
+CPUWeight=20
+IOWeight=20
