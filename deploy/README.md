@@ -13,3 +13,7 @@ The Administrator password is `ADMIN_PASSWORD` in `.env`, which only root can re
 - **Remove everything, including data:** `docker compose down -v`, then delete the slice file and this folder.
 
 This is a demo setup. It has no backups.
+
+## Web address
+
+Point the name at the server first, then run `./add-domain.sh your.host.name`. It adds one nginx site with HTTPS and leaves the others alone.
