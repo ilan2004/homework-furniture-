@@ -100,19 +100,21 @@ def col(n, name, when, q, pic, get, do, need):
 <div class="get">{pic}<div><h5>You receive</h5><p>{get}</p></div></div></div>'''
 p3 = page(3, 'Consultation: three rounds to get the details right', f'''<div class="cols">
 {col(1,'Listen','Today, 31 December','How does Homework work today?',d_notes,'Our notes, for you to correct',['Learn the core of the business','Ask about good orders and bad ones'],['An open conversation','Your biggest problem, in your words'])}
-{col(2,'See','Date: ____________','Where do orders wait or go wrong?',d_map,'A map of how work flows now, with problem spots marked',['Follow real orders, start to finish','Sit with the people doing the work'],['A visit to the showroom and workshop','Sample forms, sheets and bills'])}
-{col(3,'Plan','Date: ____________','What should we build first?',d_plan,'Final mock-ups and a plan with modules, phases, time and cost',['Go through the mock-ups with you','Choose what you can use soonest'],['One person who can decide','Your budget and important dates'])}
+{col(2,'See','Second visit','Where do orders wait or go wrong?',d_map,'A map of how work flows now, with problem spots marked',['Follow real orders, start to finish','Sit with the people doing the work'],['A visit to the showroom and workshop','Sample forms, sheets and bills'])}
+{col(3,'Plan','Third visit','What should we build first?',d_plan,'Final mock-ups and a plan with modules, phases, time and cost',['Go through the mock-ups with you','Choose what you can use soonest'],['One person who can decide','Your budget and important dates'])}
 </div><div class="between"><h4>Between<br>rounds</h4>
 <div>{icon('<rect x="4" y="7" width="40" height="29" rx="2"/><path d="M4 14h40M16 42h16M24 36v6"/><path stroke="#e24b2b" d="M10 20h12v10H10zM28 21h10M28 28h7"/>')}<p><strong>We send you</strong> a list of what is included and mock-ups: pictures of the screens we will build.</p></div>
 <div>{icon('<path d="M6 8h36v24H22l-9 8v-8H6z"/><path stroke="#e24b2b" stroke-width="3" d="M15 18v4M21 14v12M27 17v6M33 15v10"/>')}<p><strong>You tell us</strong> what is wrong or missing, by call or WhatsApp voice note. Small details count.</p></div></div>
 <div class="decide"><strong>Then you decide. Only after that do we build.</strong><span class="opt">Approve the plan</span><span class="opt">Ask for changes</span><span class="opt">Stop here</span></div>''')
 
-# 4 worksheet
-st = [('enquiry','Enquiry'),('quote','Quotation'),('confirm','Order and advance'),('material','Materials'),('make','Production'),('check','Quality check'),('deliver','Delivery'),('service','Service')]
-rows = ['Who does it?','Where is it written?','What goes wrong?']
-p4 = page(4, 'Let’s follow one order together', '<table class="ws"><tr><th></th>' + ''.join(f'<th>{I[k]}<span>{n}</span></th>' for k,n in st) + '</tr>'
- + ''.join(f'<tr><td class="rh">{r}</td>' + '<td></td>'*8 + '</tr>' for r in rows) + '</table>',
- 'This is how a furniture order usually moves. Correct it, cross things out, and write on this page.')
+# 4 one order
+st = [('enquiry','Enquiry','Where do customers come from, and who follows up?'),('quote','Quotation','Who fixes the price, size, wood, polish and fabric?'),
+('confirm','Order and advance','How is the order confirmed, and how much is paid?'),('material','Materials','What is in stock, and what must be bought?'),
+('make','Production','Which stage is each piece in, and who has it?'),('check','Quality check','Who checks it, and what happens if it fails?'),
+('deliver','Delivery','Who plans it, and is the balance collected?'),('service','Service','How are complaints and warranty handled?')]
+p4 = page(4, 'Let’s follow one order together', '<ol class="ord">' + ''.join(f'<li>{I[k]}<h3><b class="n">{i}</b>{n}</h3><p>{q}</p></li>' for i,(k,n,q) in enumerate(st,1))
+ + '</ol><div class="foot3"><strong>At every step, we want to know:</strong><span>Who does it?</span><span>Where is it written?</span><span>What goes wrong?</span></div>',
+ 'This is how a furniture order usually moves. Tell us where yours is different.')
 
 # 5 phases
 def room(n, line, fill):
@@ -135,23 +137,49 @@ p5 = page(5, 'Built in phases, not all at once', f'''<ol class="ph">
 <div class="chg"><div><h3>You pay by module</h3><p>The price follows the modules planned for each phase. You don’t pay on day one for modules planned for later.</p></div><div><h3>If you change your mind</h3><p>Small changes go in as we build. For big ones, we tell you the extra time and cost first, and you decide.</p></div></div>''',
  'Like furnishing a home one room at a time: you live in the first room while we make the next.')
 
-# 6 module picker
-mods = ['Enquiries and quotations','Order tracking','Stock','Purchase and job work','Production','Delivery and installation','Billing and accounts','Service and warranty','Hotel and builder projects','']
-sq = '<td class="sq"><i></i></td>'
-p6 = page(6, 'Which parts do you need first?', '<div class="pick"><div class="cbox"><h3>The core</h3><p>Our first guess at what every module needs. Is anything missing?</p>'
- + '<ul class="box">' + ''.join(f'<li>{x}</li>' for x in ['Products, with wood, polish, fabric and size','Prices and tax','Customers','Orders','Staff logins, and who can see what']) + '</ul><div class="ln"></div><div class="ln"></div></div>'
- + '<table class="mods"><tr><th>Module</th><th>First</th><th>Later</th><th>No need</th><th>How do you handle it today?</th></tr>'
- + ''.join(f'<tr><td>{m}</td>{sq*3}<td></td></tr>' for m in mods) + '</table></div>',
- 'Tick what would help most. This is a starting point, and we will settle it together by round 3.')
+# 6 modules
+mods = [('Enquiries and quotations','Every enquiry followed up, every quotation in one place'),('Order tracking','Where each order is, and which ones are late'),('Stock','Materials, finished and display pieces, by location'),
+('Purchase and job work','What was bought, what was sent out, what came back'),('Production','The stage of each piece in the workshop'),('Delivery and installation','Date, team, photos and customer signature'),
+('Billing and accounts','Advance, balance and GST bills'),('Service and warranty','Complaints, repairs and warranty dates'),('Hotel and builder projects','Large orders, delivered and billed in stages')]
+p6 = page(6, 'Which parts do you need first?', '<div class="pick"><div class="cbox"><h3>The core</h3><p>Our first guess at what every module needs.</p><ul>'
+ + ''.join(f'<li>{x}</li>' for x in ['Products, with wood, polish, fabric and size','Prices and tax','Customers','Orders','Staff logins, and who can see what']) + '</ul><p class="ask">What is missing here?</p></div>'
+ + '<ul class="mg">' + ''.join(f'<li><h3>{a}</h3><p>{b}</p></li>' for a,b in mods) + '</ul></div>',
+ 'We don’t need all of these on day one. Tell us which would help you soonest.')
 
 # 7 together
 def ul(xs, c=''): return f'<ul class="{c}">' + ''.join(f'<li>{x}</li>' for x in xs) + '</ul>'
 p7 = page(7, 'What makes it work', f'''<div class="tog">
 <div class="hw"><h3>Homework brings</h3>{ul(['One person who owns the project and can decide','Time with the people who do the work','Real orders, forms and data','Honest feedback at each demo'])}</div>
 <div class="ap"><h3>Aprodac brings</h3>{ul(['One team from first conversation to support','Everything agreed in writing, in plain words','Working software to try, not only reports','Training and help after launch'])}</div></div>
-<div class="next"><div><h4>Helpful to see today</h4>{ul(['A quotation','An order form','A job card','The stock sheet','A delivery note','The list of late orders'],'box')}</div>
-<div><h4>Before we leave</h4><dl><dt>Biggest problem to solve first</dt><dd></dd><dt>Contact person at Homework, and the WhatsApp number to use</dt><dd></dd><dt>Round 2: date, place, who to meet</dt><dd></dd></dl></div></div>
+<div class="next"><div><h4>Helpful to see today</h4>{ul(['A quotation','An order form','A job card','The stock sheet','A delivery note','The list of late orders'],'plain')}</div>
+<div><h4>After today</h4><ol class="after"><li><b class="n">1</b><div><h3>We send our notes</h3><p>You correct anything we understood wrongly.</p></div></li><li><b class="n">2</b><div><h3>We keep talking</h3><p>Small details by call and WhatsApp. We send the list of what is included, and mock-ups.</p></div></li><li><b class="n">3</b><div><h3>We come back for round 2</h3><p>We follow real orders in the showroom and workshop.</p></div></li></ol></div></div>
 <p class="contact">Questions after today? <strong>admin@aprodac.com</strong></p>''')
+
+# Private question sheet, A4 portrait, one page
+qs = [('The business',[(1,'What do you make yourselves, what goes to job workers, and what do you buy finished?'),(1,'Walk us through your last order that went badly, start to finish.'),(1,'What hurts most: late orders, stock, collecting money, workshop, or profit?'),(1,'If only one thing could work first, what should it be?')]),
+('Orders and money',[(0,'How does an order start, and what share comes from showrooms, website and projects?'),(1,'What must every order have: wood, polish, fabric, size? Where is it written?'),(0,'Who sets the price and approves discounts? Do architects get commission?'),(0,'How much advance do you take? Is the balance always collected before delivery?'),(0,'How is the delivery date decided, and who tells the customer if it is late?')]),
+('Workshop and stock',[(1,'What stages does a piece go through, and how does the office know where it is?'),(0,'How do you buy and measure timber and fabric? Do you know your wastage?'),(0,'What do you keep in stock: materials, half-finished, display pieces? Who counts it?'),(0,'Are workers paid monthly, daily or per piece?')]),
+('Delivery and service',[(0,'Who plans delivery and installation, and what proof do you take?'),(0,'How are complaints, repairs and warranty recorded?')]),
+('Systems and company',[(1,'What do you use today: Tally, Excel, WhatsApp, Shopify? What must stay?'),(0,'Which companies and GST numbers are included? Is timber bought from Hillwood?'),(0,'How many orders and pieces a month, and how many people in each team?'),(0,'Who will use the software, on phone or computer, and in which language?'),(0,'Do you need BIS certification for your furniture? Where does it stand?')]),
+('Decision',[(1,'Who makes the final decision, and who is our daily contact?'),(0,'What budget range and important dates should we plan for?')])]
+c = 0; qh = ''
+for t, items in qs:
+    qh += f'<h4>{t}</h4><ol>'
+    for must, q in items:
+        c += 1; qh += f'<li class="{"must" if must else ""}"><b>{c}</b><span>{q}</span></li>'
+    qh += '</ol>'
+qcss = '''@font-face{font-family:J;src:url(fonts/plus-jakarta-sans-latin-wght-normal.woff2);font-weight:200 800}
+@page{size:A4 portrait;margin:0}*{box-sizing:border-box;margin:0;padding:0}ol,ul{list-style:none}
+body{font:500 10.5pt/1.25 J;color:#1a1a1a;-webkit-print-color-adjust:exact}.page{width:210mm;height:297mm;padding:9mm 13mm;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+h1{font-size:22pt;line-height:1.1;letter-spacing:-.03em;color:#0f3d36}.sub{margin-top:1mm}.sub b{color:#b8341a}
+.bar{background:#0f3d36;color:#fff;padding:2.5mm 4mm}.bar b{display:block;font-size:12pt;margin-bottom:.5mm}
+h4{font-size:11pt;color:#0f3d36;border-top:.4mm solid #1a1a1a;padding-top:1mm;margin-top:1.7mm}
+li{display:flex;gap:3mm;padding:1.2mm 2mm;margin-top:.4mm}li>b{width:7mm;flex:none;text-align:right}.must{background:#fbe4dd;font-weight:700}.must>b{color:#b8341a}'''
+qpage = f'''<section class="page"><div><h1>Questions I must ask</h1><p class="sub">Homework, consultation day 1. <b>Orange = never leave without the answer.</b></p></div>
+<div class="bar"><b>Before the first question</b>“May we record this, so we don’t miss anything?” Then check the recorder is running.</div>
+<div>{qh}</div>
+<div class="bar"><b>Before I leave</b>Say their top three problems back to them. Ask for sample papers: quotation, order form, job card, stock sheet, delivery note, late orders list. Fix the round 2 date and the WhatsApp contact.</div></section>'''
+(here/'questions.html').write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Questions I must ask</title><style>{qcss}</style><body>{qpage}</body></html>')
 
 css = '''
 @font-face{font-family:J;src:url(fonts/plus-jakarta-sans-latin-wght-normal.woff2);font-weight:200 800}
@@ -183,7 +211,7 @@ h4{font-size:12pt;font-weight:700;color:#0f3d36}h5{font-size:9.5pt;font-weight:7
 .ws{width:100%;flex:1;border-collapse:collapse;table-layout:fixed}.ws tr:first-child{height:29mm}
 .ws th{vertical-align:top;font-size:10pt;line-height:1.2;padding:0 1mm}.ws th:first-child{width:25mm}.ico{height:13mm;display:block;margin:0 auto 2mm}.ws th span{display:block}
 .ws td{border:.3mm solid #8d8f89}.ws .rh{border-left:0;font-weight:700;color:#0f3d36;font-size:11pt;line-height:1.25;padding-right:2mm}
-.when{float:right;font-size:10.5pt;font-weight:600;letter-spacing:0;color:#444;padding-top:2mm;min-width:32mm}
+.when{float:right;font-size:10.5pt;font-weight:600;letter-spacing:0;color:#444;padding-top:2mm;min-width:32mm;text-align:right}
 .between{display:grid;grid-template-columns:24mm 1fr 1fr;gap:6mm;align-items:center;border:.6mm solid #e24b2b;padding:3mm 5mm;margin-top:4mm;font-size:11pt}.between div{display:flex;gap:4mm;align-items:center}.between .ico{height:13mm;margin:0;flex:none}
 .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;flex:1}.ph li{padding:5mm;display:flex;flex-direction:column;border:.6mm solid #0f3d36}.ph h3{font-size:15pt}.ph p{font-size:11.5pt;margin-top:2mm}.room{height:23mm;margin:auto 0;align-self:center}.ph span{margin-top:0;font-weight:700;font-size:11pt}
 .ph .a{background:#0f3d36;color:#fff}.ph .a .n{color:#fff}.ph .b{background:#e3e9e4}.ph .c{border-style:dashed}
@@ -195,6 +223,12 @@ h4{font-size:12pt;font-weight:700;color:#0f3d36}h5{font-size:9.5pt;font-weight:7
 .tog{display:grid;grid-template-columns:1fr 1fr;gap:9mm}.tog>div{padding:5mm 6mm}.hw{background:#f1f0ea}.ap{background:#0f3d36;color:#fff}.tog h3{font-size:16pt;margin-bottom:2.5mm}.tog li{font-size:11.5pt}.tog li::before{top:2mm}
 .next{display:grid;grid-template-columns:75mm 1fr;gap:12mm;margin-top:7mm;flex:1}.next>div{border-top:.4mm solid #1a1a1a;padding-top:3mm}
 .box li{padding-left:7mm;position:relative;font-size:11.5pt;margin-top:4.6mm}.box li::before{content:"";position:absolute;left:0;top:.6mm;width:4mm;height:4mm;border:.35mm solid #1a1a1a}
-dt{margin-top:3mm;font-size:10.5pt}dd{height:15mm;border-bottom:.3mm solid #8d8f89}.contact{font-size:11pt;margin-top:3mm}
+dt{margin-top:3mm;font-size:10.5pt}dd{height:15mm;border-bottom:.3mm solid #8d8f89}.plain li{font-size:12.5pt;margin-top:3.6mm;padding-left:5mm;position:relative}.plain li::before{content:"";position:absolute;left:0;top:2mm;width:2mm;height:2mm;background:#e24b2b}
+.after li{display:flex;gap:4mm;margin-top:4.5mm}.after .n{font-size:22pt;line-height:1;width:8mm}.after p{font-size:11.5pt;margin-top:.8mm}
+.ord{display:grid;grid-template-columns:repeat(4,1fr);gap:5mm;flex:1}.ord li{background:#f1f0ea;padding:5mm}.ord .ico{height:19mm;margin:1mm 0 4mm}.ord p{font-size:12pt;margin-top:1.5mm}
+.foot3{margin-top:5mm;background:#0f3d36;color:#fff;display:flex;gap:9mm;padding:5mm 6mm;font-size:13pt;font-weight:600}.foot3 strong{margin-right:auto}
+.cbox ul li{font-size:12.5pt;font-weight:600;border-top:.3mm solid #8d8f89;padding:3mm 0}.cbox ul{margin-top:4mm}.cbox{display:flex;flex-direction:column}.cbox .ask{margin-top:auto;font-size:13pt;font-weight:700;color:#b8341a}
+.mg{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}.mg li{border:.4mm solid #0f3d36;border-top-width:1.6mm;padding:4mm}.mg p{font-size:11.5pt;margin-top:2mm}
+.contact{font-size:11pt;margin-top:3mm}
 '''
 (here/'handout.html').write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Software, made to order</title><style>{css}</style><body>{p1}{p2}{p3}{p4}{p5}{p6}{p7}</body></html>')
