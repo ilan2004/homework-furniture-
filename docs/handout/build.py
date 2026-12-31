@@ -41,6 +41,9 @@ A['launch'] = svg(chair(**full) + f'<path d="M4 95h112"/><circle cx="100" cy="20
 A['support'] = svg(chair(**full, t='translate(18 14) scale(.7)') +
    f'<g stroke="{O}" stroke-width="3"><path d="M10 56A50 46 0 0 1 100 22M110 46A50 46 0 0 1 22 80"/><path d="M101 9v14H87M20 93V79h14"/></g>')
 
+A['demo'] = svg(f'<rect x="6" y="6" width="108" height="72" rx="4" fill="#fff"/><path d="M60 78v14M40 93h40M6 18h108"/><g stroke="{O}"><path d="M12 12h.1M19 12h.1M26 12h.1"/></g>' + chair(seat=O, t='translate(30 21) scale(.5)'))
+person = lambda x, c: f'<circle cx="{x}" cy="42" r="8" fill="{c}" stroke="none"/><path d="M{x-14} 80V70a14 14 0 0 1 28 0v10z" fill="{c}" stroke="none"/>'
+A['train'] = svg(person(12, O) + person(88, G) + person(114, G) + chair(seat=O, t='translate(27 40) scale(.42)') + f'<path stroke="{O}" d="M22 30c10-14 44-16 58-2M80 18v10H70"/>')
 def icon(b): return svg(b, '0 0 48 48', 'ico')
 I = dict(
  enquiry=icon('<path d="M6 8h36v24H22l-9 8v-8H6z"/><path d="M14 17h20M14 24h12"/>'),
@@ -65,41 +68,44 @@ cover_art = f'''<svg class="cart" viewBox="0 0 400 520"><rect width="400" height
 <path fill="{O}" d="M110 350v-35a35 35 0 0 1 35-35h110a35 35 0 0 1 35 35v35z"/>
 <path fill="{K}" d="M60 400h22l-6 50h-10zM318 400h22l-6 50h-10z"/><rect y="450" width="400" height="3" fill="{K}"/></svg>'''
 p1 = f'''<section class="page cover"><div class="ct"><span class="biglogo">{logo}</span>
-<div><h1>Software,<br>made to order<i>.</i></h1><p>How we go from today’s conversation to a system your team uses every day.</p></div>
-<div class="cf">Prepared for Homework</div></div>{cover_art}</section>'''
+<div><h1>Software,<br>made to order<i>.</i></h1><p>Built in phases, starting with what your team can use soonest.</p></div>
+<div class="cf">Prepared for Homework<br>Consultation day 1, 31 December 2026</div></div>{cover_art}</section>'''
 
 # 2 journey
 def step(k, n, name, text, like, cls=''):
     num = f'<b class="n">{n}</b>' if n else ''
     return f'<li class="{cls}"><div class="pic">{A[k]}</div><h3>{num}{name}</h3><p>{text}</p><p class="like">{like}</p></li>'
-p2 = page(2, 'The whole journey, in seven steps', f'''
-<div class="band"><h4>Consultation</h4><ol class="row">
+p2 = page(2, 'The whole journey', f'''
+<div class="band"><h4>Consultation: three rounds</h4><ol class="row">
 {step('listen',1,'Listen','You tell us how the business runs and what slows it down.','The customer describes the sofa','here')}
-{step('see',2,'See','We follow real orders through the showroom, workshop and office.','Measuring the room')}
-{step('plan',3,'Plan','We write down what to build, in what order, with time and cost.','The drawing and the quotation')}
-{step('sign','','You approve','Nothing is built until you agree to the written plan.','The customer signs the specification','gate')}
+{step('see',2,'See','We follow real orders and show you the first mock-ups.','Measuring the room')}
+{step('plan',3,'Plan','We agree the mock-ups, the modules, their order and the price.','The drawing and the quotation')}
+{step('sign','','You approve','Building starts only after you agree to the mock-ups and plan.','The customer signs the specification','gate')}
 </ol></div>
-<div class="band"><h4>Development</h4><ol class="row">
-{step('design',4,'Design','You click through the screens before we build them.','Choosing fabric and polish')}
-{step('build',5,'Build','We build in small parts and show you working software every week.','Frame, joinery, upholstery')}
-{step('launch',6,'Launch','We move your data, train your team and go live step by step.','Delivery and installation')}
-{step('support',7,'Support','We stay after launch to fix, help and improve.','Warranty and service')}
-</ol></div>''', 'It works like a made-to-order sofa. The orange lines show the matching furniture step.')
+<div class="band"><h4>Development: repeated for each phase</h4><ol class="row">
+{step('build',4,'Build','We build only the modules planned for this phase.','Frame, joinery, upholstery')}
+{step('demo',5,'Demo','We come to you and show it working. You tell us what to change.','Checking the piece before delivery')}
+{step('train',6,'Train','Your team learns it by doing their own work on it.','Showing how to use and care for it')}
+{step('launch',7,'Use','Your team starts using it. Then we begin the next phase.','Delivery and installation')}
+</ol></div>''', 'It works like made-to-order furniture. The orange lines show the matching furniture step.')
 
 # 3 consultation
 d_notes = svg(f'<path fill="#fff" d="M10 6h100v88H10z"/><path d="M22 22h50M22 36h76M22 50h62M22 64h76M22 78h40"/><path stroke="{O}" stroke-width="3" d="M66 55c8-3 16-3 22 0M80 78l6 6 14-15"/>')
 d_map = svg(f'<path d="M34 24h16M78 24h14M100 34v28M86 74H70M42 74H28" /><g fill="#fff"><rect x="4" y="13" width="30" height="22"/><rect x="50" y="13" width="28" height="22"/><rect x="88" y="13" width="28" height="22"/><rect x="86" y="62" width="30" height="24"/><rect x="4" y="62" width="26" height="24"/></g><rect x="42" y="62" width="30" height="24" fill="{O}" stroke="{O}"/><path stroke="#fff" stroke-width="3.4" d="M57 67v8M57 81v.1"/>')
 d_plan = svg(f'<path fill="#fff" d="M10 6h100v88H10z"/><path d="M22 20h40"/><g stroke="none"><rect x="22" y="32" width="34" height="9" fill="{G}"/><rect x="42" y="47" width="36" height="9" fill="{G}"/><rect x="64" y="62" width="34" height="9" fill="{G}"/></g><path stroke="{O}" stroke-width="3" d="M70 84h28"/>')
-def col(n, name, q, pic, get, do, need):
+def col(n, name, when, q, pic, get, do, need):
     li = lambda xs: ''.join(f'<li>{x}</li>' for x in xs)
-    return f'''<div class="col"><h3><b class="n">{n}</b>{name}</h3><p class="q">{q}</p>
+    return f'''<div class="col"><h3><b class="n">{n}</b>{name}<span class="when">{when}</span></h3><p class="q">{q}</p>
 <h5>What we do</h5><ul>{li(do)}</ul><h5>What we need from you</h5><ul>{li(need)}</ul>
 <div class="get">{pic}<div><h5>You receive</h5><p>{get}</p></div></div></div>'''
-p3 = page(3, 'Consultation: understand first, then plan', f'''<div class="cols">
-{col(1,'Listen','How does Homework work today?',d_notes,'Our notes, for you to correct',['Talk with owners and team leads','Ask about good orders and bad ones'],['An open conversation','Your biggest problem, in your words'])}
-{col(2,'See','Where do orders wait or go wrong?',d_map,'A map of how work flows now, with problem spots marked',['Follow real orders, start to finish','Sit with the people doing the work'],['A visit to the showroom and workshop','Sample forms, sheets and bills'])}
-{col(3,'Plan','What should we build first?',d_plan,'A written plan with scope, stages, time and cost',['Choose what helps most, soonest','Say what to keep, connect or replace'],['One person who can decide','Your budget and important dates'])}
-</div><div class="decide"><strong>Then you decide.</strong><span class="opt">Approve the plan</span><span class="opt">Ask for changes</span><span class="opt">Stop here</span></div>''')
+p3 = page(3, 'Consultation: three rounds to get the details right', f'''<div class="cols">
+{col(1,'Listen','Today, 31 December','How does Homework work today?',d_notes,'Our notes, for you to correct',['Learn the core of the business','Ask about good orders and bad ones'],['An open conversation','Your biggest problem, in your words'])}
+{col(2,'See','Date: ____________','Where do orders wait or go wrong?',d_map,'A map of how work flows now, with problem spots marked',['Follow real orders, start to finish','Sit with the people doing the work'],['A visit to the showroom and workshop','Sample forms, sheets and bills'])}
+{col(3,'Plan','Date: ____________','What should we build first?',d_plan,'Final mock-ups and a plan with modules, phases, time and cost',['Go through the mock-ups with you','Choose what you can use soonest'],['One person who can decide','Your budget and important dates'])}
+</div><div class="between"><h4>Between<br>rounds</h4>
+<div>{icon('<rect x="4" y="7" width="40" height="29" rx="2"/><path d="M4 14h40M16 42h16M24 36v6"/><path stroke="#e24b2b" d="M10 20h12v10H10zM28 21h10M28 28h7"/>')}<p><strong>We send you</strong> a list of what is included and mock-ups: pictures of the screens we will build.</p></div>
+<div>{icon('<path d="M6 8h36v24H22l-9 8v-8H6z"/><path stroke="#e24b2b" stroke-width="3" d="M15 18v4M21 14v12M27 17v6M33 15v10"/>')}<p><strong>You tell us</strong> what is wrong or missing, by call or WhatsApp voice note. Small details count.</p></div></div>
+<div class="decide"><strong>Then you decide. Only after that do we build.</strong><span class="opt">Approve the plan</span><span class="opt">Ask for changes</span><span class="opt">Stop here</span></div>''')
 
 # 4 worksheet
 st = [('enquiry','Enquiry'),('quote','Quotation'),('confirm','Order and advance'),('material','Materials'),('make','Production'),('check','Quality check'),('deliver','Delivery'),('service','Service')]
@@ -108,32 +114,43 @@ p4 = page(4, 'Let’s follow one order together', '<table class="ws"><tr><th></t
  + ''.join(f'<tr><td class="rh">{r}</td>' + '<td></td>'*8 + '</tr>' for r in rows) + '</table>',
  'This is how a furniture order usually moves. Correct it, cross things out, and write on this page.')
 
-# 5 build + launch
-import math
-def node(a, t, s, f, c='#fff'):
-    x, y = 200+118*math.cos(math.radians(a)), 172+118*math.sin(math.radians(a))
-    return f'<circle cx="{x:.0f}" cy="{y:.0f}" r="50" fill="{f}" stroke="none"/><text x="{x:.0f}" y="{y-2:.0f}" fill="{c}" class="t1">{t}</text><text x="{x:.0f}" y="{y+17:.0f}" fill="{c}" class="t2">{s}</text>'
-def arc(a):
-    p = lambda d: (200+118*math.cos(math.radians(d)), 172+118*math.sin(math.radians(d)))
-    x1,y1 = p(a+28); x2,y2 = p(a+61)
-    return f'<path d="M{x1:.1f} {y1:.1f}A118 118 0 0 1 {x2:.1f} {y2:.1f}" stroke="{K}" stroke-width="3" marker-end="url(#ar)"/>'
-loop = f'''<svg class="loop" viewBox="24 0 352 344" fill="none"><defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0l10 5-10 5z" fill="{K}"/></marker></defs>
-{''.join(arc(a) for a in (-90,0,90,180))}{node(-90,'Design','the screen',G)}{node(0,'Build','a small part',G)}{node(90,'Show','you try it',O)}{node(180,'Adjust','we improve',G)}
-<text x="200" y="168" class="t1" fill="{K}">Every</text><text x="200" y="188" class="t1" fill="{K}">week</text></svg>'''
-stairs = ''.join(f'<li style="--h:{h}mm"><b class="n">{i}</b><h3>{t}</h3><p>{x}</p></li>' for i,(h,t,x) in enumerate([
- (47,'Prepare','Clean and move your product, customer and order data.'),(57,'Train','Each team learns only the screens it uses.'),
- (67,'Start small','One location goes live first, and we fix what we find.'),(77,'Go wide','The rest of the business joins once it works well.')],1))
-p5 = page(5, 'Development: small parts, shown often', f'''<div class="two"><div><h4>Building</h4>{loop}</div>
-<div><h4>Going live</h4><ol class="stairs">{stairs}</ol></div></div>
-<div class="chg"><h3>If you change your mind along the way</h3><div><strong>Small change</strong><p>It goes into the next weekly round.</p></div><div><strong>Big change</strong><p>We tell you the extra time and cost first. You decide.</p></div></div>''')
+# 5 phases
+def room(n, line, fill):
+    ghost = 'stroke-dasharray="4 4" stroke-opacity=".45"'
+    g = lambda k: '' if n >= k else ghost
+    f = lambda c, k: c if n >= k else 'none'
+    return (f'<svg class="room" viewBox="0 0 240 92" fill="none" stroke="{line}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 90h232"/>'
+      + chair(fill, fill, O, fill, line, '', 'translate(8 1)')
+      + f'<g {g(2)}><rect x="134" y="54" width="46" height="7" fill="{f(O,2)}"/><path d="M140 61v28M174 61v28"/></g>'
+      + f'<g {g(3)}><path d="M212 36v53M202 89h20"/><path fill="{f(O,3)}" d="M203 10h18l9 26h-36z"/></g></svg>')
+def ph(n, t, x, tag, c):
+    pic = room(n, '#fff' if n == 1 else G, G if n == 1 else '#fff')
+    return f'<li class="{c}"><h3><b class="n">Phase {n}</b></h3><h3>{t}</h3><p>{x}</p>{pic}<span>{tag}</span></li>'
+p5 = page(5, 'Built in phases, not all at once', f'''<ol class="ph">
+{ph(1,'Most useful, soonest','The modules that are easiest to start and help you most.','Your team starts using it','a')}
+{ph(2,'The next modules','Chosen again with you, after your team has used phase 1.','Added to what already works','b')}
+{ph(3,'Later modules','Bigger or less urgent parts, only if you still need them.','Added when you are ready','c')}
+</ol><div class="core"><h3>The core</h3><p>The few basics every module depends on. We understand these first and build them once, with phase 1.</p></div>
+<div class="cyc"><h4>Every phase goes the same way</h4><ol><li>Agree mock-ups and price</li><li>Build</li><li>Demo</li><li>Train</li><li>Use</li></ol></div>
+<div class="chg"><div><h3>You pay by module</h3><p>The price follows the modules planned for each phase. You don’t pay on day one for modules planned for later.</p></div><div><h3>If you change your mind</h3><p>Small changes go in as we build. For big ones, we tell you the extra time and cost first, and you decide.</p></div></div>''',
+ 'Like furnishing a home one room at a time: you live in the first room while we make the next.')
 
-# 6 together
+# 6 module picker
+mods = ['Enquiries and quotations','Order tracking','Stock','Purchase and job work','Production','Delivery and installation','Billing and accounts','Service and warranty','Hotel and builder projects','']
+sq = '<td class="sq"><i></i></td>'
+p6 = page(6, 'Which parts do you need first?', '<div class="pick"><div class="cbox"><h3>The core</h3><p>Our first guess at what every module needs. Is anything missing?</p>'
+ + '<ul class="box">' + ''.join(f'<li>{x}</li>' for x in ['Products, with wood, polish, fabric and size','Prices and tax','Customers','Orders','Staff logins, and who can see what']) + '</ul><div class="ln"></div><div class="ln"></div></div>'
+ + '<table class="mods"><tr><th>Module</th><th>First</th><th>Later</th><th>No need</th><th>How do you handle it today?</th></tr>'
+ + ''.join(f'<tr><td>{m}</td>{sq*3}<td></td></tr>' for m in mods) + '</table></div>',
+ 'Tick what would help most. This is a starting point, and we will settle it together by round 3.')
+
+# 7 together
 def ul(xs, c=''): return f'<ul class="{c}">' + ''.join(f'<li>{x}</li>' for x in xs) + '</ul>'
-p6 = page(6, 'What makes it work', f'''<div class="tog">
-<div class="hw"><h3>Homework brings</h3>{ul(['One person who owns the project and can decide','Time with the people who do the work','Real orders, forms and data','Honest feedback at each weekly demo'])}</div>
+p7 = page(7, 'What makes it work', f'''<div class="tog">
+<div class="hw"><h3>Homework brings</h3>{ul(['One person who owns the project and can decide','Time with the people who do the work','Real orders, forms and data','Honest feedback at each demo'])}</div>
 <div class="ap"><h3>Aprodac brings</h3>{ul(['One team from first conversation to support','Everything agreed in writing, in plain words','Working software to try, not only reports','Training and help after launch'])}</div></div>
 <div class="next"><div><h4>Helpful to see today</h4>{ul(['A quotation','An order form','A job card','The stock sheet','A delivery note','The list of late orders'],'box')}</div>
-<div><h4>Before we leave</h4><dl><dt>Biggest problem to solve first</dt><dd></dd><dt>Our contact person at Homework</dt><dd></dd><dt>Next visit: date, place, who to meet</dt><dd></dd></dl></div></div>
+<div><h4>Before we leave</h4><dl><dt>Biggest problem to solve first</dt><dd></dd><dt>Contact person at Homework, and the WhatsApp number to use</dt><dd></dd><dt>Round 2: date, place, who to meet</dt><dd></dd></dl></div></div>
 <p class="contact">Questions after today? <strong>admin@aprodac.com</strong></p>''')
 
 css = '''
@@ -156,23 +173,28 @@ h4{font-size:12pt;font-weight:700;color:#0f3d36}h5{font-size:9.5pt;font-weight:7
 .pic{height:37mm;background:#f1f0ea;display:flex;align-items:center;justify-content:center;margin-bottom:2.5mm}.art{height:30mm;overflow:visible}
 .row li:not(:last-child) .pic::after{content:"";position:absolute;right:-5.2mm;top:16.5mm;border:2mm solid transparent;border-left:3.2mm solid #1a1a1a;border-right:0}
 .row p{margin-top:1mm}.row .like{color:#b8341a;font-weight:600;font-size:9.5pt}
-.here .pic{outline:.8mm solid #e24b2b}.here::before{content:"We are here today";position:absolute;top:-6.6mm;right:-.8mm;background:#e24b2b;color:#fff;font-weight:700;font-size:9.5pt;padding:.8mm 2.5mm}
+.here .pic{outline:.8mm solid #e24b2b}.here::before{content:"Today";position:absolute;top:0;left:0;background:#e24b2b;color:#fff;font-weight:700;font-size:9.5pt;padding:.8mm 2.5mm}
 .gate .pic{background:#fff;outline:.6mm solid #0f3d36;outline-offset:-.6mm}
 .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:9mm;flex:1}.col{border-top:.4mm solid #1a1a1a;padding-top:3.5mm;display:flex;flex-direction:column}
-.col h3{font-size:18pt}.q{font-size:13pt;margin:1mm 0 1mm}.col>h5{margin-top:6mm;font-size:12pt}.col>ul{font-size:12pt}.col>ul li,.tog li{padding-left:4.5mm;position:relative;margin-top:2mm}
+.col h3{font-size:18pt}.q{font-size:13pt;margin:1mm 0 1mm}.col>h5{margin-top:4mm;font-size:12pt}.col>ul{font-size:12pt}.col>ul li,.tog li{padding-left:4.5mm;position:relative;margin-top:2mm}
 .col>ul li::before,.tog li::before{content:"";position:absolute;left:0;top:1.7mm;width:2mm;height:2mm;background:#e24b2b}
-.get{margin-top:auto;background:#f1f0ea;padding:4mm;display:flex;gap:4mm;align-items:center;height:36mm}.get .art{height:26mm;flex:none}.get p{font-size:11pt;font-weight:600;line-height:1.3;margin-top:1mm}
-.decide{margin-top:6mm;background:#0f3d36;color:#fff;display:flex;align-items:center;gap:5mm;padding:4.5mm 6mm;font-size:12pt}.decide strong{font-size:16pt;margin-right:auto}.opt{border:.35mm solid #fff;padding:1.6mm 5mm;font-weight:600}
+.get{margin-top:auto;background:#f1f0ea;padding:4mm;display:flex;gap:4mm;align-items:center;height:33mm}.get .art{height:26mm;flex:none}.get p{font-size:11pt;font-weight:600;line-height:1.3;margin-top:1mm}
+.decide{margin-top:4mm;background:#0f3d36;color:#fff;display:flex;align-items:center;gap:5mm;padding:4.5mm 6mm;font-size:12pt}.decide strong{font-size:15pt;margin-right:auto}.opt{border:.35mm solid #fff;padding:1.6mm 5mm;font-weight:600}
 .ws{width:100%;flex:1;border-collapse:collapse;table-layout:fixed}.ws tr:first-child{height:29mm}
 .ws th{vertical-align:top;font-size:10pt;line-height:1.2;padding:0 1mm}.ws th:first-child{width:25mm}.ico{height:13mm;display:block;margin:0 auto 2mm}.ws th span{display:block}
 .ws td{border:.3mm solid #8d8f89}.ws .rh{border-left:0;font-weight:700;color:#0f3d36;font-size:11pt;line-height:1.25;padding-right:2mm}
-.two{display:grid;grid-template-columns:100mm 1fr;gap:12mm;flex:1}.two>div{border-top:.4mm solid #1a1a1a;padding-top:3mm;display:flex;flex-direction:column}
-.loop{height:103mm;margin:auto}.loop text{text-anchor:middle;font-family:J}.t1{font-size:17px;font-weight:700}.t2{font-size:12.5px;font-weight:500}
-.stairs{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm;align-items:end;margin-top:auto}.stairs li{height:calc(var(--h) + 12mm);background:#f1f0ea;border-top:1.6mm solid #0f3d36;padding:3mm}.stairs li:last-child{border-color:#e24b2b}.stairs .n{font-size:20pt;line-height:1}.stairs p{margin-top:1.5mm}
-.chg{margin-top:6mm;border:.4mm solid #0f3d36;padding:4mm 6mm;display:grid;grid-template-columns:72mm 1fr 1fr;gap:8mm;align-items:center}
+.when{float:right;font-size:10.5pt;font-weight:600;letter-spacing:0;color:#444;padding-top:2mm;min-width:32mm}
+.between{display:grid;grid-template-columns:24mm 1fr 1fr;gap:6mm;align-items:center;border:.6mm solid #e24b2b;padding:3mm 5mm;margin-top:4mm;font-size:11pt}.between div{display:flex;gap:4mm;align-items:center}.between .ico{height:13mm;margin:0;flex:none}
+.ph{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;flex:1}.ph li{padding:5mm;display:flex;flex-direction:column;border:.6mm solid #0f3d36}.ph h3{font-size:15pt}.ph p{font-size:11.5pt;margin-top:2mm}.room{height:23mm;margin:auto 0;align-self:center}.ph span{margin-top:0;font-weight:700;font-size:11pt}
+.ph .a{background:#0f3d36;color:#fff}.ph .a .n{color:#fff}.ph .b{background:#e3e9e4}.ph .c{border-style:dashed}
+.core{background:#e24b2b;color:#fff;margin-top:3mm;padding:4mm 5mm;display:flex;gap:10mm;align-items:center}.core h3{font-size:18pt;white-space:nowrap}.core p{font-size:12pt;font-weight:600}
+.cyc{margin-top:6mm}.cyc ol{display:grid;grid-template-columns:1.7fr 1fr 1fr 1fr 1fr;gap:1mm;margin-top:2mm}.cyc li{background:#ecebe4;font-weight:700;font-size:12pt;padding:3mm 3mm 3mm 9mm;clip-path:polygon(0 0,calc(100% - 5mm) 0,100% 50%,calc(100% - 5mm) 100%,0 100%,5mm 50%)}.cyc li:first-child{clip-path:polygon(0 0,calc(100% - 5mm) 0,100% 50%,calc(100% - 5mm) 100%,0 100%);padding-left:5mm}
+.chg{margin-top:6mm;border-top:.4mm solid #1a1a1a;padding-top:3.5mm;display:grid;grid-template-columns:1fr 1fr;gap:10mm}.chg p{font-size:11.5pt;margin-top:1mm}
+.pick{display:grid;grid-template-columns:72mm 1fr;gap:9mm;flex:1}.cbox{border:.6mm solid #e24b2b;padding:5mm}.cbox h3{font-size:18pt}.cbox>p{margin-top:1mm}.ln{height:13mm;border-bottom:.3mm solid #8d8f89}
+.mods{border-collapse:collapse;width:100%;height:100%;table-layout:fixed}.mods th{text-align:left;font-size:10.5pt;color:#0f3d36;padding-bottom:2mm;height:8mm}.mods th:first-child{width:55mm}.mods th:nth-child(n+2):nth-child(-n+4){width:17mm;text-align:center}.mods th:last-child{padding-left:4mm}.mods td{border-top:.3mm solid #8d8f89;font-size:11.5pt;font-weight:600}.mods tr:last-child td{border-bottom:.3mm solid #8d8f89}.sq{text-align:center}.sq i{display:inline-block;width:5mm;height:5mm;border:.35mm solid #1a1a1a;vertical-align:middle}
 .tog{display:grid;grid-template-columns:1fr 1fr;gap:9mm}.tog>div{padding:5mm 6mm}.hw{background:#f1f0ea}.ap{background:#0f3d36;color:#fff}.tog h3{font-size:16pt;margin-bottom:2.5mm}.tog li{font-size:11.5pt}.tog li::before{top:2mm}
 .next{display:grid;grid-template-columns:75mm 1fr;gap:12mm;margin-top:7mm;flex:1}.next>div{border-top:.4mm solid #1a1a1a;padding-top:3mm}
 .box li{padding-left:7mm;position:relative;font-size:11.5pt;margin-top:4.6mm}.box li::before{content:"";position:absolute;left:0;top:.6mm;width:4mm;height:4mm;border:.35mm solid #1a1a1a}
 dt{margin-top:3mm;font-size:10.5pt}dd{height:15mm;border-bottom:.3mm solid #8d8f89}.contact{font-size:11pt;margin-top:3mm}
 '''
-(here/'handout.html').write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Software, made to order</title><style>{css}</style><body>{p1}{p2}{p3}{p4}{p5}{p6}</body></html>')
+(here/'handout.html').write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Software, made to order</title><style>{css}</style><body>{p1}{p2}{p3}{p4}{p5}{p6}{p7}</body></html>')
