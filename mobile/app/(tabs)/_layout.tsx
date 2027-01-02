@@ -24,8 +24,8 @@ export default function TabLayout() {
         headerShown: false,
         tabBarActiveTintColor: C.ink,
         tabBarInactiveTintColor: C.sub,
-        tabBarLabelStyle: { fontFamily: F.bold, fontSize: 12 },
-        tabBarStyle: { backgroundColor: C.card, borderTopColor: C.line, height: 62 + bottom, paddingTop: 5, paddingBottom: bottom + 5 },
+        tabBarLabelStyle: { fontFamily: F.bold, fontSize: 12, lineHeight: 17 },
+        tabBarStyle: { backgroundColor: C.card, borderTopColor: C.line, height: 64 + bottom, paddingTop: 5, paddingBottom: bottom + 5 },
         sceneStyle: { backgroundColor: C.bg },
       }}
     >
