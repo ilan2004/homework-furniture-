@@ -24,3 +24,11 @@ export function clock(iso: string): string {
   const h = d.getHours();
   return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
+
+export const where = (o: { address: string; city: string; pincode?: string }) => [o.address, o.city, o.pincode].filter(Boolean).join(', ');
+
+/** Number as WhatsApp wants it: country code and digits only. */
+export function whatsapp(phone: string): string {
+  const digits = phone.replace(/\D/g, '').replace(/^0+(?=\d{10}$)/, '');
+  return digits.length === 10 ? `91${digits}` : digits;
+}

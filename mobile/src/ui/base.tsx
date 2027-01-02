@@ -1,11 +1,13 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
-  KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { clock } from '../format.ts';
+import { useApp } from '../store.tsx';
 import { C, F, TONE, type Tone } from '../theme.ts';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
@@ -34,6 +36,13 @@ export function Screen({ title, sub, back, footer, children, scroll = true }: {
 }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { live, user, offlineSince, refresh } = useApp();
+  const [pulling, setPulling] = useState(false);
+  const pull = async () => {
+    setPulling(true);
+    await refresh();
+    setPulling(false);
+  };
   return (
     <KeyboardAvoidingView style={s.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {back && (
@@ -51,6 +60,7 @@ export function Screen({ title, sub, back, footer, children, scroll = true }: {
       <ScrollView
         scrollEnabled={scroll}
         keyboardShouldPersistTaps="handled"
+        refreshControl={live && user ? <RefreshControl refreshing={pulling} onRefresh={pull} tintColor={C.ink} /> : undefined}
         contentContainerStyle={[s.body, { paddingTop: back ? 4 : insets.top + 20 }]}
       >
         {title && (
@@ -59,6 +69,7 @@ export function Screen({ title, sub, back, footer, children, scroll = true }: {
             {sub && <T v="small">{sub}</T>}
           </View>
         )}
+        {!!user && !!offlineSince && <Tag tone="risk" icon="wifi-off" label={`No connection. Showing work from ${clock(offlineSince)}.`} />}
         {children}
       </ScrollView>
       {footer && (

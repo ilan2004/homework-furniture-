@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { balance, byUrgency, status } from '../domain/rules.ts';
-import type { Showroom, Status } from '../domain/types.ts';
+import type { Status } from '../domain/types.ts';
 import { lakhs, rupees } from '../format.ts';
 import { useSession } from '../store.tsx';
 import { C, F, STATUS_TONE, TONE } from '../theme.ts';
@@ -9,20 +9,20 @@ import { Card, Empty, Fact, Rule, Screen, Section, T } from '../ui/base.tsx';
 import { OrderCard } from '../ui/parts.tsx';
 
 const SHOWN: Status[] = ['Late', 'At Risk', 'Ready', 'On Track'];
-const SHOWROOMS: Showroom[] = ['Calicut', 'Kochi', 'Bangalore'];
 
 export function OwnerHome() {
-  const { orders, today, user } = useSession();
+  const { orders, today, user, catalog } = useSession();
   const router = useRouter();
   const open = orders.filter((o) => !o.delivered);
-  const due = (room?: Showroom) =>
-    open.filter((o) => !room || o.showroom === room).reduce((n, o) => n + balance(o), 0);
+  const rooms = open.some((o) => !o.showroom) ? [...catalog.showrooms, ''] : catalog.showrooms;
+  const due = (room?: string) =>
+    open.filter((o) => room === undefined || o.showroom === room).reduce((n, o) => n + balance(o), 0);
   const attention = open
     .filter((o) => status(o, today) === 'Late' || o.lines.some((l) => l.problem))
     .sort(byUrgency(today));
 
   return (
-    <Screen title={`Hello, ${user.name}`} sub={`${open.length} open orders across three showrooms`}>
+    <Screen title={`Hello, ${user.name}`} sub={`${open.length} open orders in all showrooms`}>
       <Card style={{ gap: 16 }}>
         <View>
           <T v="small">Still to collect</T>
@@ -30,7 +30,7 @@ export function OwnerHome() {
         </View>
         <Rule />
         <View style={{ gap: 6 }}>
-          {SHOWROOMS.map((room) => <Fact key={room} label={room} value={rupees(due(room))} strong />)}
+          {rooms.map((room) => <Fact key={room} label={room || 'No showroom set'} value={rupees(due(room))} strong />)}
         </View>
       </Card>
 

@@ -2,10 +2,9 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { can } from '../../src/domain/roles.ts';
-import { allMade, balance, currentStage, day, paid, stageLabel, status } from '../../src/domain/rules.ts';
-import { CREWS } from '../../src/domain/seed.ts';
+import { allMade, balance, currentStage, day, paid, plusDays, stageLabel, status } from '../../src/domain/rules.ts';
 import type { Order } from '../../src/domain/types.ts';
-import { dueText, rupees, shortDate } from '../../src/format.ts';
+import { dueText, rupees, shortDate, whatsapp, where } from '../../src/format.ts';
 import { useSession } from '../../src/store.tsx';
 import { STATUS_TONE } from '../../src/theme.ts';
 import { Button, Card, Chip, Chips, Empty, Fact, Rule, s, Screen, T, Tag } from '../../src/ui/base.tsx';
@@ -28,18 +27,20 @@ function updateMessage(order: Order, today: string): string {
 
 export default function OrderPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { orders, user, today, act, tell } = useSession();
+  const { orders, user, today, act, tell, catalog } = useSession();
   const [paying, setPaying] = useState(false);
+  const [chosen, setChosen] = useState<string>();
   const order = orders.find((o) => o.id === id);
   if (!order) return <Screen back><Empty icon="search" title="Order not found" hint="It may belong to another showroom." /></Screen>;
 
   const state = status(order, today);
   const due = balance(order);
   const open = (url: string) => Linking.openURL(url).catch(() => tell('This phone could not open that.', true));
-  const days = [0, 1, 2, 3, 4, 5].map((n) => day(new Date(), n));
+  const days = [0, 1, 2, 3, 4, 5].map((n) => plusDays(today, n));
+  const crew = catalog.crews.find((c) => c.id === (chosen ?? order.delivery?.crewId)) ?? catalog.crews[0];
 
   return (
-    <Screen back title={order.customer} sub={`${order.id} · ${order.city} · ${order.showroom} showroom`}>
+    <Screen back title={order.customer} sub={[order.id, order.city, order.showroom && `${order.showroom} showroom`].filter(Boolean).join(' · ')}>
       <View style={[s.row, { justifyContent: 'flex-start', flexWrap: 'wrap' }]}>
         <Tag label={state} tone={STATUS_TONE[state]} />
         {!order.delivered && <T v="strong">{dueText(today, order.promised)}, {shortDate(order.promised)}</T>}
@@ -60,18 +61,21 @@ export default function OrderPage() {
           {line.problem && <Tag tone="late" icon="alert-triangle" label={`${line.problem.by}: ${line.problem.text}`} />}
           <SpecList kind={line.kind} spec={line.spec} />
           {can(user, 'planWork') && line.problem && <Button icon="check" label="Problem cleared" onPress={() => act({ type: 'resolve', orderId: order.id, lineId: line.id }, 'Work can go on')} />}
-          {can(user, 'planWork') && !line.released && <Button icon="arrow-right" label="Send to cutting" onPress={() => act({ type: 'release', orderId: order.id, lineId: line.id }, 'Sent to cutting')} />}
+          {can(user, 'planWork') && !line.released && <Button icon="arrow-right" label="Send to workshop" onPress={() => act({ type: 'release', orderId: order.id, lineId: line.id }, 'Sent to the workshop')} />}
         </Card>
       ))}
 
       {can(user, 'scheduleDelivery') && allMade(order) && !order.delivered && (
         <Card>
           <T v="head">{order.delivery ? `Truck booked for ${shortDate(order.delivery.date)}` : 'Book the truck'}</T>
-          <T v="small">{CREWS[0].name}&apos;s crew. Choose a day.</T>
+          {catalog.crews.length > 1 && (
+            <Chips>{catalog.crews.map((c) => <Chip key={c.id} label={c.name} on={c.id === crew.id} onPress={() => setChosen(c.id)} />)}</Chips>
+          )}
+          <T v="small">{crew ? `${crew.name}'s crew. Choose a day.` : 'No delivery crew has a login yet. Ask the office to add one.'}</T>
           <Chips>
-            {days.map((d, i) => (
-              <Chip key={d} label={i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : shortDate(d)} on={order.delivery?.date === d}
-                onPress={() => act({ type: 'schedule', orderId: order.id, date: d, crewId: CREWS[0].id }, `Booked for ${shortDate(d)}`)} />
+            {crew && days.map((d, i) => (
+              <Chip key={d} label={i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : shortDate(d)} on={order.delivery?.date === d && order.delivery.crewId === crew.id}
+                onPress={() => act({ type: 'schedule', orderId: order.id, date: d, crewId: crew.id }, `Booked for ${shortDate(d)}`)} />
             ))}
           </Chips>
         </Card>
@@ -91,11 +95,11 @@ export default function OrderPage() {
 
       {can(user, 'seeContact') && (
         <Card>
-          <Fact label="Phone" value={order.phone} />
-          <Fact label="Address" value={`${order.address}, ${order.city}`} />
-          {!order.delivered && (
+          <Fact label="Phone" value={order.phone || 'Not recorded'} />
+          <Fact label="Address" value={where(order) || 'Not recorded'} />
+          {!order.delivered && !!order.phone && (
             <Button icon="message-circle" label="Write WhatsApp update"
-              onPress={() => open(`https://wa.me/${order.phone.replace(/\D/g, '')}?text=${encodeURIComponent(updateMessage(order, today))}`)} />
+              onPress={() => open(`https://wa.me/${whatsapp(order.phone)}?text=${encodeURIComponent(updateMessage(order, today))}`)} />
           )}
         </Card>
       )}

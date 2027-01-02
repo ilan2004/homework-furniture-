@@ -1,13 +1,15 @@
 import Svg, { Ellipse, G, Path, Rect } from 'react-native-svg';
-import { FABRICS, POLISHES } from '../domain/catalog.ts';
+import { colourOf } from '../domain/catalog.ts';
 import type { Kind, Spec } from '../domain/types.ts';
+import { useApp } from '../store.tsx';
 
 const FALLBACK = '#B9BDBB';
 
 /** The piece drawn in the fabric and polish the customer chose. */
 export function PieceArt({ kind, spec, width = 84 }: { kind: Kind; spec: Pick<Spec, 'polish' | 'fabric'>; width?: number }) {
-  const wood = POLISHES[spec.polish] ?? FALLBACK;
-  const cloth = (spec.fabric && FABRICS[spec.fabric]) || FALLBACK;
+  const { catalog } = useApp();
+  const wood = colourOf(catalog.polishes, spec.polish) ?? FALLBACK;
+  const cloth = colourOf(catalog.fabrics, spec.fabric) ?? FALLBACK;
   const shade = 'rgba(0,0,0,0.16)';
   const light = 'rgba(255,255,255,0.14)';
   return (

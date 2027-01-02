@@ -15,7 +15,7 @@ export function QuoteCard({ quote }: { quote: Quote }) {
           <T v="head" lines={1} style={{ flexShrink: 1 }}>{quote.customer}</T>
           {quote.orderId ? <Tag label="Ordered" tone="good" /> : <T v="small">{shortDate(quote.date)}</T>}
         </View>
-        <T v="small">{quote.qty > 1 ? `${quote.qty} × ` : ''}{quote.item}</T>
+        <T v="small">{quote.qty > 1 ? `${quote.qty} × ` : ''}{quote.item}{quote.more ? ` and ${quote.more} more` : ''}</T>
         <T v="strong">{rupees(quote.total)}</T>
       </View>
     </Card>

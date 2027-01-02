@@ -1,6 +1,7 @@
-import type { Method, Order, Quote, State, User } from './types.ts';
+import { DEMO_CATALOG } from './catalog.ts';
+import type { Method, NewQuote, Order, Place, State, User } from './types.ts';
 import { can, canSeeOrder, type Permission } from './roles.ts';
-import { allMade, balance, currentStage, daysBetween, mustCollect, stagesFor } from './rules.ts';
+import { allMade, balance, currentStage, daysBetween, GST, mustCollect, stagesFor } from './rules.ts';
 
 export type Action =
   | { type: 'start' | 'finish' | 'resolve' | 'release'; orderId: string; lineId: string }
@@ -8,8 +9,8 @@ export type Action =
   | { type: 'schedule'; orderId: string; date: string; crewId: string }
   | { type: 'pay'; orderId: string; amount: number; method: Method }
   | { type: 'deliver'; orderId: string; receivedBy: string; photo: string; signature: string[] }
-  | { type: 'quote'; quote: Omit<Quote, 'id' | 'date' | 'orderId'> }
-  | { type: 'confirm'; quoteId: string; promised: string; advance: number; method: Method };
+  | { type: 'quote'; quote: NewQuote }
+  | { type: 'confirm'; quoteId: string; promised: string; advance: number; method: Method; address?: Place };
 
 /** A rule said no. The message is written for the person using the app. */
 export class RuleError extends Error {}
@@ -36,7 +37,17 @@ function nextId(prefix: string, ids: string[], year: number) {
   return `${prefix}-${year}-${String(top + 1).padStart(5, '0')}`;
 }
 
-/** The only way data changes. Checks the role first, then the business rule. */
+function needPlace(a: Place) {
+  need(a.line.trim() && a.city.trim() && a.state.trim(), 'Fill in the street, town and state.');
+  need(/^[1-9]\d{5}$/.test(a.pincode), 'The PIN code has six digits.');
+  return { address: a.line.trim(), city: a.city.trim(), pincode: a.pincode };
+}
+
+/**
+ * Plays the part of ERPNext in the demo. The real app sends the same actions to
+ * homework_furniture/mobile/actions.py, which applies the same rules.
+ * Checks the role first, then the business rule.
+ */
 export function apply(state: State, user: User, action: Action, now: Date, today: string): State {
   need(can(user, REQUIRED[action.type]), 'Your role cannot do this.');
   const at = now.toISOString();
@@ -47,7 +58,13 @@ export function apply(state: State, user: User, action: Action, now: Date, today
     need(Number.isInteger(q.qty) && q.qty > 0, 'Quantity must be at least 1.');
     need(can(user, 'seeAllOrders') || q.showroom === user.showroom, 'This belongs to another showroom.');
     const id = nextId('SAL-QTN', state.quotes.map((x) => x.id), now.getFullYear());
-    return { ...state, quotes: [{ ...q, id, date: today }, ...state.quotes] };
+    const product = DEMO_CATALOG.products.find((p) => p.code === q.code);
+    if (!product) throw new RuleError('This product has no price. Ask the office.');
+    const { customer, phone, showroom, qty, spec } = q;
+    const place = q.address ? needPlace(q.address) : { address: '', city: '' };
+    const total = Math.round(product.price * qty * (1 + GST));
+    const made = { id, customer: customer.trim(), phone: phone.trim(), showroom, qty, spec, ...place, date: today, item: product.name, kind: product.kind, total };
+    return { ...state, quotes: [made, ...state.quotes] };
   }
 
   if (action.type === 'confirm') {
@@ -57,13 +74,14 @@ export function apply(state: State, user: User, action: Action, now: Date, today
     need(!q.orderId, 'This quotation is already an order.');
     need(action.advance > 0 && action.advance <= q.total, 'Enter an advance between ₹1 and the full amount.');
     need(daysBetween(today, action.promised) >= 0, 'The promised date has passed.');
+    const place = action.address ? needPlace(action.address) : { address: q.address, city: q.city, pincode: q.pincode };
+    need(place.address, 'Add the delivery address.');
     const id = nextId('SAL-ORD', state.orders.map((x) => x.id), now.getFullYear());
     const order: Order = {
       id,
       customer: q.customer,
       phone: q.phone,
-      address: q.address,
-      city: q.city,
+      ...place,
       showroom: q.showroom,
       promised: action.promised,
       total: q.total,

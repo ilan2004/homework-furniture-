@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { PanResponder, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { FABRICS, POLISHES } from '../domain/catalog.ts';
+import { colourOf } from '../domain/catalog.ts';
 import { balance, currentStage, stageLabel, status } from '../domain/rules.ts';
 import type { Kind, Line, Order, Spec } from '../domain/types.ts';
 import { dueText, rupees } from '../format.ts';
@@ -73,10 +73,10 @@ export function OrderCard({ order }: { order: Order }) {
 }
 
 export function SpecList({ kind, spec }: { kind: Kind; spec: Spec }) {
-  const { t } = useSession();
+  const { t, catalog } = useSession();
   const rows: [string, string | undefined, string?][] = [
-    [t('fabric'), spec.fabric, FABRICS[spec.fabric ?? '']],
-    [t('polish'), spec.polish, POLISHES[spec.polish]],
+    [t('fabric'), spec.fabric, colourOf(catalog.fabrics, spec.fabric)],
+    [t('polish'), spec.polish, colourOf(catalog.polishes, spec.polish)],
     [t('wood'), spec.wood],
     [t('size'), spec.size],
   ];

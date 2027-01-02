@@ -1,8 +1,8 @@
 import type { Kind, Line, Order, Spec, State, User } from './types.ts';
 import { day, GST, stagesFor } from './rules.ts';
-import { PRODUCTS } from './catalog.ts';
+import { DEMO_CATALOG } from './catalog.ts';
 
-/** Invented people, one or two per role. Real logins will come from ERPNext. */
+/** Invented people, one or two per role. Real people sign in with their ERPNext login. */
 export const USERS: User[] = [
   { id: 'owner', name: 'Haris', role: 'owner' },
   { id: 'sales-kochi', name: 'Faisal', role: 'sales', showroom: 'Kochi' },
@@ -12,10 +12,9 @@ export const USERS: User[] = [
   { id: 'polishing', name: 'Ramesh', role: 'worker', stage: 'Polishing' },
   { id: 'crew-1', name: 'Salim', role: 'delivery' },
 ];
-export const CREWS = USERS.filter((u) => u.role === 'delivery');
 
 const withGst = (n: number) => Math.round(n * (1 + GST));
-const product = (name: string) => PRODUCTS.find((p) => p.name === name)!;
+const product = (name: string) => DEMO_CATALOG.products.find((p) => p.name === name)!;
 // 00000 numbers cannot be dialled, so a demo tap never rings a real person.
 const phone = (n: number) => `+91 00000 0000${n}`;
 

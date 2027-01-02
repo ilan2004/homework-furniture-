@@ -101,6 +101,7 @@ test('quotation becomes one order, then goes to the workshop', () => {
   const confirm = { type: 'confirm', quoteId, promised: day(now, 45), advance: 50000, method: 'UPI' } as const;
   refuses(() => run(s, 'sales-calicut', { ...confirm }), /another showroom/);
   refuses(() => run(s, 'sales-kochi', { ...confirm, advance: 0 }), /advance/);
+  refuses(() => run(s, 'sales-kochi', { ...confirm, address: { line: 'x', city: 'Kochi', pincode: '12', state: 'Kerala' } }), /PIN/);
   s = run(s, 'sales-kochi', { ...confirm });
   const made = find(s, 9);
   assert.equal(balance(made), s.quotes[0].total - 50000);

@@ -1,6 +1,8 @@
 export type Role = 'owner' | 'sales' | 'production' | 'worker' | 'delivery';
-export type Stage = 'Cutting' | 'Joinery' | 'Polishing' | 'Upholstery' | 'Quality Check';
-export type Showroom = 'Calicut' | 'Kochi' | 'Bangalore';
+/** An ERPNext Operation, such as Cutting. The office decides which exist. */
+export type Stage = string;
+/** An ERPNext Branch. */
+export type Showroom = string;
 export type Kind = 'sofa' | 'bed' | 'table' | 'small' | 'chair';
 export type Method = 'UPI' | 'Cash' | 'Card' | 'Bank';
 
@@ -39,6 +41,7 @@ export type Order = {
   phone: string;
   address: string;
   city: string;
+  pincode?: string;
   showroom: Showroom;
   promised: string;
   lines: Line[];
@@ -57,15 +60,45 @@ export type Quote = {
   phone: string;
   address: string;
   city: string;
+  pincode?: string;
   showroom: Showroom;
   date: string;
   item: string;
   kind: Kind;
   qty: number;
+  /** Other pieces on the same quotation, when the office wrote it in ERPNext. */
+  more?: number;
   spec: Spec;
   total: number;
   orderId?: string;
 };
+
+/** A delivery address. India needs the PIN code and state to work out GST. */
+export type Place = { line: string; city: string; pincode: string; state: string };
+
+/** What a sales person fills in. The price is never part of it. */
+export type NewQuote = {
+  customer: string;
+  phone: string;
+  showroom: Showroom;
+  code: string;
+  qty: number;
+  spec: Spec;
+  address?: Place;
+};
+
+export type Product = { code: string; name: string; price: number; kind: Kind };
+export type Catalog = {
+  products: Product[];
+  fabrics: Record<string, string>;
+  polishes: Record<string, string>;
+  stages: Stage[];
+  showrooms: Showroom[];
+  crews: { id: string; name: string }[];
+};
+
+/** Everything one person's phone holds. ERPNext sends exactly this. */
+export type Snapshot = { user: User; orders: Order[]; quotes: Quote[]; catalog: Catalog };
 
 export type State = { orders: Order[]; quotes: Quote[] };
 export type Status = 'Late' | 'At Risk' | 'Ready' | 'On Track' | 'Delivered';

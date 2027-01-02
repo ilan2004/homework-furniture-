@@ -58,6 +58,7 @@ def run():
     frappe.set_user("Administrator")
     setup_masters()
     make_orders()
+    prepare_phone_app()
     frappe.db.commit()
     print("Demo ready")
 
@@ -355,3 +356,73 @@ def make_orders():
     arun = make_customer("Arun Thomas (Demo)", "Kochi", "Kerala", "682024")
     quote(arun, [line("Lento Center Table", polish="Natural matt", size="Standard", **ash),
                  line("Eleanor Sofa", polish="Natural matt", fabric="Not chosen yet", size="4 seater", **ash)], 2)
+
+
+# ---------- phone app ----------
+
+# Invented range. Replace with the real swatch book in the Homework Swatch list.
+SWATCHES = {
+    "Fabric": {"Cream woven": "#DDD3BF", "Olive linen": "#7B7F55", "Rust contract fabric": "#A4472A",
+               "Slate wool": "#5C6770", "Ink velvet": "#2F3A4A"},
+    "Polish": {"Natural matt": "#C99B63", "Natural bleached matt": "#DCC097", "Teak tone satin": "#A86B35",
+               "Walnut matt": "#6F4A2F", "Dark walnut": "#46301F"},
+}
+SHOWROOM_OF = {
+    "Asha Menon (Demo)": "Calicut", "Rahul Nair (Demo)": "Kochi", "Joseph Family (Demo)": "Kochi",
+    "Kavya Rao (Demo)": "Bangalore", "Lakeview Resort (Demo)": "Calicut", "Arun Thomas (Demo)": "Kochi",
+}
+# login: (first name, role, showroom or stage)
+PHONE_USERS = {
+    "owner": ("Haris", "Homework Owner", {}),
+    "kochi": ("Faisal", "Homework Sales", {"hw_showroom": "Kochi"}),
+    "calicut": ("Anjali", "Homework Sales", {"hw_showroom": "Calicut"}),
+    "production": ("Meera", "Homework Production", {}),
+    "upholstery": ("Biju", "Homework Workshop", {"hw_stage": "Upholstery"}),
+    "polishing": ("Ramesh", "Homework Workshop", {"hw_stage": "Polishing"}),
+    "truck": ("Salim", "Homework Delivery", {}),
+}
+
+
+def prepare_phone_app():
+    """Add what the phone app needs to the demo data. Safe to run again, and on an older demo site."""
+    for number, (customer, showroom) in enumerate(SHOWROOM_OF.items(), 1):
+        for doctype, field in (("Sales Order", "customer"), ("Quotation", "party_name")):
+            for name in frappe.get_all(doctype, {field: customer, "hw_showroom": ["is", "not set"]}, pluck="name"):
+                frappe.db.set_value(doctype, name, "hw_showroom", showroom, update_modified=False)
+        if frappe.db.exists("Customer", customer) and not frappe.db.get_value("Customer", customer, "mobile_no"):
+            # 00000 numbers cannot be dialled, so a demo tap never rings a real person.
+            frappe.db.set_value("Customer", customer, "mobile_no", f"+91 00000 {number:05d}")
+    if frappe.db.exists("Customer", "Lakeview Resort (Demo)"):
+        frappe.db.set_value("Customer", "Lakeview Resort (Demo)", "hw_on_account", 1)
+    for kind, swatches in SWATCHES.items():
+        for name, colour in swatches.items():
+            if not frappe.db.exists("Homework Swatch", name):
+                insert("Homework Swatch", swatch_name=name, kind=kind, colour=colour)
+    for name in ("Paloma Bedside Table", "Lento Center Table"):
+        frappe.db.set_value("Item", name, "hw_kind", "small")
+
+
+def phone_users():
+    """Create or reset the demo phone logins and print one shared new password.
+
+        bench --site <site> execute homework_furniture.demo.phone_users
+    """
+    from frappe.utils.password import update_password
+
+    if not frappe.db.exists("Company", COMPANY):
+        frappe.throw("These invented people are for the demo site only.")
+    prepare_phone_app()
+    password = frappe.generate_hash(length=12)
+    frappe.flags.mute_emails = True
+    for login, (first_name, role, extra) in PHONE_USERS.items():
+        email = f"{login}@example.com"
+        # The demo's own set-up already uses owner@example.com for an administrator.
+        email = "haris@example.com" if login == "owner" else email
+        if not frappe.db.exists("User", email):
+            insert("User", email=email, username=f"demo-{login}", first_name=first_name, send_welcome_email=0,
+                   roles=[dict(role=role)], **extra)
+        update_password(email, password)
+    frappe.db.set_single_value("System Settings", "allow_login_using_user_name", 1)
+    frappe.db.commit()
+    print("Usernames:", ", ".join(f"demo-{login}" for login in PHONE_USERS))
+    print("Password for all of them:", password)

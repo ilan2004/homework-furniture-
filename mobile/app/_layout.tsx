@@ -7,7 +7,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { can } from '../src/domain/roles.ts';
 import { AppProvider, useApp } from '../src/store.tsx';
@@ -21,6 +21,7 @@ export default function Root() {
       <AppProvider>
         <StatusBar style="dark" />
         <Pages />
+        <Saving />
         <Notice />
       </AppProvider>
     </SafeAreaProvider>
@@ -57,6 +58,20 @@ function Pages() {
         <Stack.Screen name="quote/[id]" />
       </Stack.Protected>
     </Stack>
+  );
+}
+
+/** Covers the page while ERPNext answers, so a step cannot be tapped twice. */
+function Saving() {
+  const { busy } = useApp();
+  if (!busy) return null;
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel="Saving" style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(237,239,238,0.6)', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ backgroundColor: C.ink, borderRadius: 14, paddingVertical: 16, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <ActivityIndicator color="#fff" />
+        <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 16 }}>Saving</Text>
+      </View>
+    </View>
   );
 }
 

@@ -1,16 +1,16 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
-import { currentStage, jobsAt, STAGES } from '../../src/domain/rules.ts';
+import { currentStage, jobsAt } from '../../src/domain/rules.ts';
 import { useSession } from '../../src/store.tsx';
 import { Card, Screen, Section, T, Tag } from '../../src/ui/base.tsx';
 import { PieceHead } from '../../src/screens/ProductionHome.tsx';
 
 export default function Floor() {
-  const { orders, today } = useSession();
+  const { orders, today, catalog } = useSession();
   const router = useRouter();
   return (
     <Screen title="Workshop" sub="Every piece being made, by stage">
-      {STAGES.map((stage) => {
+      {catalog.stages.map((stage) => {
         const jobs = jobsAt(orders, today, stage);
         return (
           <Section key={stage} title={stage} count={jobs.length}>
@@ -21,7 +21,7 @@ export default function Floor() {
                   <PieceHead order={order} line={line} />
                   {line.problem
                     ? <Tag tone="late" icon="alert-triangle" label={line.problem.text} />
-                    : now?.startedAt && <Tag tone="good" icon="play" label={`${now.by} is working on it`} />}
+                    : now?.startedAt && <Tag tone="good" icon="play" label={now.by ? `${now.by} is working on it` : 'Being worked on'} />}
                 </Card>
               );
             })}

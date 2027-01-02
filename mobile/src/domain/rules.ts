@@ -14,6 +14,12 @@ export function day(date: Date, plus = 0): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** The day n days after a YYYY-MM-DD day. */
+export function plusDays(from: string, n: number): string {
+  const [y, m, d] = from.split('-').map(Number);
+  return day(new Date(y, m - 1, d), n);
+}
+
 export function daysBetween(from: string, to: string): number {
   const utc = (s: string) => {
     const [y, m, d] = s.split('-').map(Number);
@@ -34,7 +40,7 @@ export function stageLabel(line: Line): string {
 export function progress(order: Order): number {
   const pieces = order.lines.reduce((n, l) => n + l.qty, 0);
   const done = order.lines.reduce(
-    (n, l) => n + (l.released ? (l.qty * l.stages.filter((s) => s.doneAt).length) / l.stages.length : 0),
+    (n, l) => n + (l.released && l.stages.length ? (l.qty * l.stages.filter((s) => s.doneAt).length) / l.stages.length : 0),
     0,
   );
   return Math.round((100 * done) / pieces);

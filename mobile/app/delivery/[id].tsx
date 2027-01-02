@@ -1,9 +1,10 @@
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image, Linking, Platform, View } from 'react-native';
 import { balance, mustCollect } from '../../src/domain/rules.ts';
-import { clock, rupees } from '../../src/format.ts';
+import { clock, rupees, where } from '../../src/format.ts';
 import { useSession } from '../../src/store.tsx';
 import { Button, Card, Empty, Field, s, Screen, T, Tag } from '../../src/ui/base.tsx';
 import { p, Signature, SignatureView, SpecList } from '../../src/ui/parts.tsx';
@@ -12,10 +13,10 @@ import { PieceArt } from '../../src/ui/PieceArt.tsx';
 
 export default function Delivery() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { orders, t, act, tell } = useSession();
+  const { orders, t, act, tell, live, photoOf } = useSession();
   const router = useRouter();
   const order = orders.find((o) => o.id === id);
-  const [photo, setPhoto] = useState('');
+  const [photo, setPhoto] = useState({ uri: '', data: '' });
   const [receivedBy, setReceivedBy] = useState('');
   const [signature, setSignature] = useState<string[]>([]);
   const [drawing, setDrawing] = useState(false);
@@ -23,7 +24,7 @@ export default function Delivery() {
   if (!order) return <Screen back><Empty icon="search" title="Delivery not found" hint="It may have moved to another crew." /></Screen>;
 
   const open = (url: string) => Linking.openURL(url).catch(() => tell('This phone could not open that.', true));
-  const place = encodeURIComponent(`${order.address}, ${order.city}`);
+  const place = encodeURIComponent(where(order));
 
   async function takePhoto() {
     try {
@@ -31,8 +32,12 @@ export default function Delivery() {
         const allowed = await ImagePicker.requestCameraPermissionsAsync();
         if (!allowed.granted) return tell('Allow the camera in phone settings to take the photo.', true);
       }
-      const shot = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.5 });
-      if (!shot.canceled) setPhoto(shot.assets[0].uri);
+      const shot = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
+      if (shot.canceled) return;
+      // Small enough to send over a weak signal, still clear enough to prove the condition.
+      const small = await (await ImageManipulator.manipulate(shot.assets[0].uri).resize({ width: 1400 }).renderAsync())
+        .saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: live });
+      setPhoto({ uri: small.uri, data: live ? small.base64 ?? '' : small.uri });
     } catch {
       tell('The camera did not open.', true);
     }
@@ -40,10 +45,10 @@ export default function Delivery() {
 
   const header = (
     <Card>
-      <T v="body">{order.address}, {order.city}</T>
+      <T v="body">{where(order)}</T>
       {!order.delivered && (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button kind="soft" icon="phone" label={t('call')} style={{ flex: 1 }} onPress={() => open(`tel:${order.phone.replace(/\s/g, '')}`)} />
+          {!!order.phone && <Button kind="soft" icon="phone" label={t('call')} style={{ flex: 1 }} onPress={() => open(`tel:${order.phone.replace(/\s/g, '')}`)} />}
           <Button kind="soft" icon="map-pin" label={t('map')} style={{ flex: 1 }} onPress={() => open(`https://www.google.com/maps/search/?api=1&query=${place}`)} />
         </View>
       )}
@@ -66,7 +71,7 @@ export default function Delivery() {
         <Tag tone="good" icon="check" label={`${t('receivedBy')}: ${d.receivedBy}, ${clock(d.at)}`} />
         {header}
         {pieces}
-        <Image source={{ uri: d.photo }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 14 }} accessibilityLabel={t('photo')} />
+        <Image source={photoOf(d.photo)} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 14 }} accessibilityLabel={t('photo')} />
         <View style={p.sign}><SignatureView paths={d.signature} /></View>
       </Screen>
     );
@@ -77,7 +82,7 @@ export default function Delivery() {
     <Screen back title={order.customer} sub={order.id} scroll={!drawing}
       footer={
         <Button big kind="good" icon="check" label={t('handOver')}
-          onPress={() => act({ type: 'deliver', orderId: order.id, receivedBy, photo, signature }, `${order.customer} ✓`) && router.replace('/')} />
+          onPress={async () => (await act({ type: 'deliver', orderId: order.id, receivedBy, photo: photo.data, signature }, `${order.customer} ✓`)) && router.replace('/')} />
       }>
       {header}
       {pieces}
@@ -87,8 +92,8 @@ export default function Delivery() {
       </Card>
       <Card>
         <T v="head">{t('photo')}</T>
-        {!!photo && <Image source={{ uri: photo }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 10 }} accessibilityLabel={t('photo')} />}
-        <Button kind={photo ? 'soft' : 'main'} icon="camera" label={photo ? t('retake') : t('takePhoto')} onPress={takePhoto} />
+        {!!photo.uri && <Image source={{ uri: photo.uri }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 10 }} accessibilityLabel={t('photo')} />}
+        <Button kind={photo.uri ? 'soft' : 'main'} icon="camera" label={photo.uri ? t('retake') : t('takePhoto')} onPress={takePhoto} />
       </Card>
       <Card>
         <Field label={t('receivedBy')} value={receivedBy} onChangeText={setReceivedBy} autoCapitalize="words" />

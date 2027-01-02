@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 BASE=frappe/erpnext:v16.64.0
 INDIA_COMPLIANCE=78587ee0c16d20992cbd35cea940ec54abb1da08
-OUT=homework-erp:16.64.0-1
+OUT=homework-erp:16.64.0-2
 NAME=homework-erp-build
 
 if docker container inspect $NAME >/dev/null 2>&1; then echo "$NAME already exists; remove it first" >&2; exit 1; fi

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { balance, day, mustCollect } from '../domain/rules.ts';
 import type { Order } from '../domain/types.ts';
-import { rupees, shortDate } from '../format.ts';
+import { rupees, shortDate, where } from '../format.ts';
 import { useSession } from '../store.tsx';
 import { Card, Empty, s, Screen, Section, T, Tag } from '../ui/base.tsx';
 import { PieceArt } from '../ui/PieceArt.tsx';
@@ -32,7 +32,7 @@ function Drop({ order }: { order: Order }) {
       <View style={[s.row, { alignItems: 'flex-start' }]}>
         <View style={{ flex: 1 }}>
           <T v="head">{order.customer}</T>
-          <T v="small">{order.address}, {order.city}</T>
+          <T v="small">{where(order)}</T>
         </View>
         {order.delivery!.date !== today && <T v="small">{shortDate(order.delivery!.date)}</T>}
       </View>

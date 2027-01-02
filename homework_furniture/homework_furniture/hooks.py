@@ -12,6 +12,9 @@ doc_events = {
     "Work Order": {"validate": "homework_furniture.spec.copy_spec_to_work_order"},
 }
 
+# Accepts the phone app's own login key, for the phone app's own addresses only.
+auth_hooks = ["homework_furniture.mobile.auth.validate_phone"]
+
 add_to_apps_screen = [
     {
         "name": app_name,

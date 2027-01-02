@@ -40,7 +40,7 @@ export function ProductionHome() {
             <Card key={line.id}>
               <PieceHead order={order} line={line} />
               <SpecList kind={line.kind} spec={line.spec} />
-              <Button label="Send to cutting" icon="arrow-right" onPress={() => act({ type: 'release', orderId: order.id, lineId: line.id }, 'Sent to cutting')} />
+              <Button label="Send to workshop" icon="arrow-right" onPress={() => act({ type: 'release', orderId: order.id, lineId: line.id }, 'Sent to the workshop')} />
             </Card>
           ))}
         </Section>

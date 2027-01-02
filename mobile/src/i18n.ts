@@ -161,7 +161,7 @@ const hi: Record<Key, string> = {
 };
 
 const ALL = { en, ml, hi };
-export const translate = (lang: Lang, key: Key | Stage) => ALL[lang][key];
+export const translate = (lang: Lang, key: Key | Stage) => (ALL[lang] as Record<string, string>)[key] ?? key;
 
 /** "5 days late", in the worker's language. Takes days left until the promised date. */
 export function dueIn(lang: Lang, left: number): string {

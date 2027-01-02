@@ -1,7 +1,8 @@
-import type { Kind } from './types.ts';
+import { STAGES } from './rules.ts';
+import type { Catalog, Kind } from './types.ts';
 
-/** Names and pre-tax list prices from homeworkliving.in, 22 Dec 2026. */
-export const PRODUCTS: { name: string; price: number; kind: Kind }[] = [
+/** For the demo only. Names and pre-tax list prices from homeworkliving.in, 22 Dec 2026. */
+const PRODUCTS: { name: string; price: number; kind: Kind }[] = [
   { name: 'Ektha Sofa', price: 154793, kind: 'sofa' },
   { name: 'Eleanor Sofa', price: 113057, kind: 'sofa' },
   { name: 'Dia Bedcot', price: 105207, kind: 'bed' },
@@ -11,15 +12,15 @@ export const PRODUCTS: { name: string; price: number; kind: Kind }[] = [
   { name: 'Lento Center Table', price: 13500, kind: 'small' },
 ];
 
-/** Invented range for the demo. Replace with the real swatch book. */
-export const FABRICS: Record<string, string> = {
+/** Invented range for the demo. The real swatch book is kept in ERPNext. */
+const FABRICS: Record<string, string> = {
   'Cream woven': '#DDD3BF',
   'Olive linen': '#7B7F55',
   'Rust contract fabric': '#A4472A',
   'Slate wool': '#5C6770',
   'Ink velvet': '#2F3A4A',
 };
-export const POLISHES: Record<string, string> = {
+const POLISHES: Record<string, string> = {
   'Natural matt': '#C99B63',
   'Natural bleached matt': '#DCC097',
   'Teak tone satin': '#A86B35',
@@ -33,3 +34,17 @@ export const SIZES: Record<Kind, string[]> = {
   chair: ['Standard'],
   small: ['Standard'],
 };
+
+export const DEMO_CATALOG: Catalog = {
+  products: PRODUCTS.map((p) => ({ ...p, code: p.name })),
+  fabrics: FABRICS,
+  polishes: POLISHES,
+  stages: [...STAGES],
+  showrooms: ['Calicut', 'Kochi', 'Bangalore'],
+  crews: [{ id: 'crew-1', name: 'Salim' }],
+};
+
+/** Swatch colour. Desk entries often add to the name, as in "Olive linen, lot 14". */
+export function colourOf(range: Record<string, string>, name = ''): string | undefined {
+  return range[name] ?? range[Object.keys(range).find((known) => name.startsWith(known)) ?? ''];
+}

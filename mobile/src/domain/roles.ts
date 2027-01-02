@@ -4,8 +4,8 @@ import type { Order, Quote, Role, State, User } from './types.ts';
  * What each role may do. Screens read this to decide what to show, and
  * actions.ts checks it again before changing anything.
  *
- * The phone is not a security boundary: when the app is connected, ERPNext
- * has to enforce the same table on the server.
+ * The phone is not a security boundary. ERPNext enforces the same table in
+ * homework_furniture/mobile/roles.py; change both together.
  */
 export type Permission =
   | 'seeMoney'

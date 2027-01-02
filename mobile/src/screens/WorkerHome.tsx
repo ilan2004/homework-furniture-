@@ -42,10 +42,10 @@ export function WorkerHome() {
       <Button big kind="late" icon="alert-triangle" label={t('problem')} onPress={() => setAsking(true)} style={{ flex: 2, paddingHorizontal: 8 }} />
       {started ? (
         <Button big kind="good" icon="check" label={t('done')} style={{ flex: 3 }}
-          onPress={() => act({ type: 'finish', ...ids }, `${line.item} ✓`) && setOpenId(null)} />
+          onPress={async () => (await act({ type: 'finish', ...ids }, `${line.item} ✓`)) && setOpenId(null)} />
       ) : (
         <Button big icon="play" label={t('start')} style={{ flex: 3 }}
-          onPress={() => act({ type: 'start', ...ids }) && setOpenId(line.id)} />
+          onPress={async () => (await act({ type: 'start', ...ids })) && setOpenId(line.id)} />
       )}
     </View>
   );
@@ -59,9 +59,9 @@ export function WorkerHome() {
           <Chips>
             {PROBLEMS.map((key) => (
               <Chip key={key} large on={false} label={t(key)}
-                onPress={() => {
+                onPress={async () => {
                   // Production always reads it in English.
-                  if (act({ type: 'problem', ...ids, text: translate('en', key) }, t('stopped'))) {
+                  if (await act({ type: 'problem', ...ids, text: translate('en', key) }, t('stopped'))) {
                     setAsking(false);
                     setOpenId(null);
                   }

@@ -15,6 +15,7 @@
     },
     "android": {
       "package": "in.homeworkliving.staff",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#6D4F1F",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -25,6 +26,7 @@
     "plugins": [
       "expo-router",
       "expo-font",
+      ["expo-secure-store", { "faceIDPermission": false, "configureAndroidBackup": true }],
       ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 140, "backgroundColor": "#EDEFEE" }],
       ["expo-image-picker", {
         "cameraPermission": "Take a photo of furniture delivered to the customer.",
