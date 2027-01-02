@@ -36,8 +36,8 @@ These roles open the phone app and nothing else in ERPNext. Add ordinary ERPNext
 
 | In the app | In ERPNext |
 |---|---|
-| Save quotation | Customer if new, submitted Quotation at today's list price |
-| Make it an order | Address, Sales Order, Payment Entry for the advance |
+| Save quotation | Customer if new, submitted Quotation with one or more pieces at today's list price |
+| Customer said yes, Create order | Address, Sales Order, Payment Entry for the advance |
 | Record payment | Payment Entry, submitted |
 | Send to workshop | Work Order, and its materials moved to Work In Progress |
 | Start, Finished, Problem | Job Card. After the last stage the piece goes into Finished Goods |
@@ -45,6 +45,8 @@ These roles open the phone app and nothing else in ERPNext. Add ordinary ERPNext
 | Hand over | Delivery Note with photo, name and signature |
 
 Accounts still makes the GST invoice in ERPNext, from the Delivery Note or Sales Order.
+
+The order page shows what has happened to the order: stages from the Job Cards and each Payment Entry, whether it was booked on the order or its invoice. The owner's chart adds up all customer Payment Entries per week, Monday to Sunday.
 
 ## What ERPNext needs first
 
@@ -98,7 +100,7 @@ Its screens are the weak part, so staff who use phones should never need them. I
 ## Known limits
 
 - A batch moves as one: 24 chairs cannot be half polished.
-- A quotation made in the app holds one product. Size does not change the price. Discounts are made in ERPNext.
+- Size does not change the price. Discounts are made in ERPNext.
 - The app adds 18% GST to the price it shows while quoting. ERPNext works out the real tax.
 - Workshop staff cannot work without signal.
 - A part-delivered order stays open in the app until all of it is delivered.

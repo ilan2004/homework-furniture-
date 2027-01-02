@@ -82,4 +82,4 @@ class TestMobileLogin(unittest.TestCase):
         with ThreadPoolExecutor(4) as pool:
             codes = list(pool.map(lambda t: call(APP + "actions.act", token=t, request_id=str(uuid.uuid4()), action=action)[0], tokens * 4))
         self.assertEqual(codes, [200] * 16)
-        self.assertEqual(order()["payments"][0]["amount"] - before["payments"][0]["amount"], 16)
+        self.assertEqual(order()["paid"] - before["paid"], 16)

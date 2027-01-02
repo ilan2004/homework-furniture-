@@ -5,7 +5,8 @@ import type { Order } from '../domain/types.ts';
 import { rupees, shortDate, where } from '../format.ts';
 import { useSession } from '../store.tsx';
 import { Card, Empty, s, Screen, Section, T, Tag } from '../ui/base.tsx';
-import { PieceArt } from '../ui/PieceArt.tsx';
+import { Plinth } from '../ui/PieceArt.tsx';
+import { MeButton } from './Hello.tsx';
 
 export function DeliveryHome() {
   const { orders, today, user, t } = useSession();
@@ -15,7 +16,7 @@ export function DeliveryHome() {
   const later = open.filter((o) => o.delivery!.date > today);
   const done = orders.filter((o) => o.delivered && day(new Date(o.delivered.at)) === today);
   return (
-    <Screen title={t('today')} sub={`${user.name}, ${shortDate(today)}`}>
+    <Screen title={t('today')} sub={`${user.name}, ${shortDate(today)}`} right={<MeButton />}>
       {now.map((o) => <Drop key={o.id} order={o} />)}
       {!now.length && <Card><Empty icon="truck" title={t('noDrops')} hint={t('noDropsHint')} /></Card>}
       {later.length > 0 && <Section title={t('later')} count={later.length}>{later.map((o) => <Drop key={o.id} order={o} />)}</Section>}
@@ -38,7 +39,7 @@ function Drop({ order }: { order: Order }) {
       </View>
       {order.lines.map((l) => (
         <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <PieceArt kind={l.kind} spec={l.spec} width={64} />
+          <Plinth kind={l.kind} spec={l.spec} size={60} />
           <T v="strong">{l.qty > 1 ? `${l.qty} × ` : ''}{l.item}</T>
         </View>
       ))}

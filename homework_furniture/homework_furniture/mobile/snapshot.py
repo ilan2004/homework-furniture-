@@ -4,7 +4,7 @@ import re
 from zoneinfo import ZoneInfo
 
 import frappe
-from frappe.utils import add_days, cint, flt, get_datetime, get_system_timezone, nowdate
+from frappe.utils import add_days, cint, flt, get_datetime, get_system_timezone, getdate, nowdate
 
 from homework_furniture.mobile.roles import app_role, can, get_staff
 
@@ -39,13 +39,31 @@ def photo(order: str):
 
 
 def build(staff):
-    return {
+    data = {
         "user": staff,
         "today": nowdate(),
         "orders": get_orders(staff),
         "quotes": get_quotes(staff),
         "catalog": get_catalog(staff),
     }
+    if staff.role == "owner":
+        data["collected"] = get_collected()
+    return data
+
+
+def get_collected(weeks=6):
+    """Money received from customers in each of the last weeks, Monday to Sunday, oldest first."""
+    today = getdate(nowdate())
+    monday = add_days(today, -today.weekday())
+    starts = [add_days(monday, -7 * n) for n in reversed(range(weeks))]
+    totals = {str(start): 0 for start in starts}
+    for row in frappe.get_all(
+        "Payment Entry",
+        {"docstatus": 1, "payment_type": "Receive", "party_type": "Customer", "posting_date": ["between", [starts[0], today]]},
+        ["posting_date", "base_received_amount"],
+    ):
+        totals[str(add_days(row.posting_date, -row.posting_date.weekday()))] += flt(row.base_received_amount)
+    return [{"week": week, "amount": flt(amount, 2)} for week, amount in totals.items()]
 
 
 # ---------- orders ----------
@@ -56,7 +74,7 @@ def get_orders(staff, name=None):
     query = (
         frappe.qb.from_(so)
         .select(
-            so.name, so.customer, so.customer_name, so.hw_showroom, so.delivery_date, so.grand_total,
+            so.name, so.customer, so.customer_name, so.hw_showroom, so.transaction_date, so.delivery_date, so.grand_total,
             so.rounded_total, so.advance_paid, so.per_billed, so.per_delivered, so.contact_mobile,
             so.customer_address, so.shipping_address_name, so.hw_delivery_date, so.hw_delivery_crew,
         )
@@ -84,7 +102,9 @@ def get_orders(staff, name=None):
         ["address_line1", "address_line2", "city", "pincode"],
     )
     delivered = _handovers([r.name for r in rows if flt(r.per_delivered) >= 100])
-    owed = _owed_on_invoices([r.name for r in rows if flt(r.per_billed) > 0]) if can(staff, "seeMoney") else {}
+    money = can(staff, "seeMoney")
+    owed = _owed_on_invoices([r.name for r in rows if flt(r.per_billed) > 0]) if money else {}
+    payments = _payments(names) if money else {}
 
     out = []
     for r in rows:
@@ -101,6 +121,7 @@ def get_orders(staff, name=None):
             "address": "",
             "city": address.city or "",
             "showroom": r.hw_showroom or "",
+            "placed": str(r.transaction_date),
             "promised": str(r.delivery_date or nowdate()),
             "lines": mine,
         }
@@ -109,11 +130,12 @@ def get_orders(staff, name=None):
             order["phone"] = (r.contact_mobile or customer.mobile_no or "").split("\n")[0]
             order["address"] = ", ".join(filter(None, [address.address_line1, address.address_line2]))
             order["pincode"] = address.pincode or ""
-        if can(staff, "seeMoney"):
+        if money:
             total = flt(r.rounded_total or r.grand_total)
             balance = owed_now(r, owed.get(r.name))
             order["total"] = total
-            order["payments"] = [{"amount": flt(total - balance, 2), "method": "Bank", "by": "", "at": ""}]
+            order["paid"] = flt(total - balance, 2)
+            order["payments"] = payments.get(r.name, [])
             order["onAccount"] = bool(customers[r.customer].hw_on_account)
         if r.hw_delivery_date and r.hw_delivery_crew:
             order["delivery"] = {"date": str(r.hw_delivery_date), "crewId": r.hw_delivery_crew}
@@ -144,6 +166,39 @@ def _owed_on_invoices(names):
     for r in rows:
         owed[r.sales_order] = owed.get(r.sales_order, 0) + flt(r.outstanding_amount)
     return owed
+
+
+# ERPNext mode of payment -> the app's word
+METHOD_NAMES = {"Credit Card": "Card", "Wire Transfer": "Bank"}
+
+
+def _payments(names):
+    """Payments received for each order, whether booked on the order or on its invoice."""
+    item = frappe.qb.DocType("Sales Invoice Item")
+    order_of = {name: name for name in names}
+    order_of.update(
+        frappe.qb.from_(item).select(item.parent, item.sales_order).distinct()
+        .where(item.sales_order.isin(names)).where(item.docstatus == 1).run()
+    )
+    ref, entry = frappe.qb.DocType("Payment Entry Reference"), frappe.qb.DocType("Payment Entry")
+    rows = (
+        frappe.qb.from_(ref).join(entry).on(ref.parent == entry.name)
+        .select(ref.reference_name, ref.allocated_amount, entry.name, entry.mode_of_payment, entry.posting_date, entry.owner)
+        .where(ref.reference_doctype.isin(["Sales Order", "Sales Invoice"])).where(ref.reference_name.isin(list(order_of)))
+        .where(entry.docstatus == 1).where(entry.payment_type == "Receive")
+        .orderby(entry.posting_date).orderby(entry.creation).run(as_dict=True)
+    )
+    people = _by_name("User", {r.owner for r in rows if r.owner != "Administrator"}, ["first_name"])
+    out = {}
+    for r in rows:
+        mine = out.setdefault(order_of[r.reference_name], {})
+        # One payment can be split over an order and its invoice. Show it once.
+        line = mine.setdefault(r.name, {
+            "amount": 0, "method": METHOD_NAMES.get(r.mode_of_payment, r.mode_of_payment or "Other"),
+            "by": people[r.owner].first_name if r.owner in people else "Office", "at": iso(r.posting_date),
+        })
+        line["amount"] = flt(line["amount"] + flt(r.allocated_amount), 2)
+    return {order: list(lines.values()) for order, lines in out.items()}
 
 
 def _by_name(doctype, names, fields):
@@ -345,7 +400,6 @@ def get_quotes(staff, name=None):
     )
     out = []
     for r in rows:
-        first, *more = items[r.name]
         if r.name not in ordered and r.valid_till and str(r.valid_till) < nowdate():
             continue
         address = addresses.get(r.customer_address) or frappe._dict()
@@ -354,8 +408,11 @@ def get_quotes(staff, name=None):
             "phone": (r.contact_mobile or (customers.get(r.party_name) or {}).get("mobile_no") or "").split("\n")[0],
             "address": ", ".join(filter(None, [address.address_line1, address.address_line2])),
             "city": address.city or "", "pincode": address.pincode or "", "showroom": r.hw_showroom or "", "date": str(r.transaction_date),
-            "item": first.item_name, "kind": kind_of(first.item_code, kinds), "qty": cint(first.qty), "more": len(more),
-            "spec": spec_of(first), "total": flt(r.rounded_total or r.grand_total),
+            "lines": [
+                {"item": i.item_name, "kind": kind_of(i.item_code, kinds), "qty": cint(i.qty), "spec": spec_of(i)}
+                for i in items[r.name]
+            ],
+            "total": flt(r.rounded_total or r.grand_total),
         }
         if r.name in ordered:
             quote["orderId"] = ordered[r.name]

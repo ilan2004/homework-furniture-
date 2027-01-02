@@ -4,13 +4,13 @@ import { useRef, useState } from 'react';
 import { PanResponder, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { colourOf } from '../domain/catalog.ts';
-import { balance, currentStage, stageLabel, status } from '../domain/rules.ts';
+import { allMade, balance, currentStage, slowest, stageLabel, status } from '../domain/rules.ts';
 import type { Kind, Line, Order, Spec } from '../domain/types.ts';
-import { dueText, rupees } from '../format.ts';
+import { dueText, pieces, rupees } from '../format.ts';
 import { useSession } from '../store.tsx';
-import { C, STATUS_TONE } from '../theme.ts';
+import { C, F, STATUS_TONE } from '../theme.ts';
 import { Card, s, T, Tag } from './base.tsx';
-import { PieceArt } from './PieceArt.tsx';
+import { Plinth } from './PieceArt.tsx';
 
 /** One bar per factory stage: filled when done, outlined where the piece is now. */
 export function StageTrack({ line, labels }: { line: Line; labels?: boolean }) {
@@ -27,7 +27,7 @@ export function StageTrack({ line, labels }: { line: Line; labels?: boolean }) {
             ]}
           />
           {labels && (
-            <T v="small" lines={1} style={{ fontSize: 12, lineHeight: 16, color: st === now ? C.ink : C.sub }}>
+            <T v="small" lines={1} style={{ fontSize: 11, lineHeight: 15, letterSpacing: -0.1, color: st === now ? C.ink : C.sub }}>
               {st.stage === 'Quality Check' ? 'Check' : st.stage}
             </T>
           )}
@@ -42,32 +42,31 @@ export function OrderCard({ order }: { order: Order }) {
   const { today } = useSession();
   const state = status(order, today);
   const due = balance(order);
+  const line = slowest(order);
+  const many = order.lines.length > 1;
   const problem = order.lines.find((l) => l.problem);
   return (
     <Card onPress={() => router.push(`/order/${order.id}`)} label={`${order.customer}, ${state}`}>
-      <View style={[s.row, { alignItems: 'flex-start' }]}>
-        <View style={{ flexShrink: 1 }}>
+      <View style={{ flexDirection: 'row', gap: 14 }}>
+        <Plinth kind={line.kind} spec={line.spec} extra={order.lines.length - 1} />
+        <View style={{ flex: 1, gap: 3, justifyContent: 'center' }}>
           <T v="head" lines={1}>{order.customer}</T>
-          <T v="small">{order.city}</T>
-        </View>
-        <Tag label={order.delivered ? 'Delivered' : state === 'Ready' ? `Ready, ${dueText(today, order.promised).toLowerCase()}` : dueText(today, order.promised)} tone={STATUS_TONE[state]} />
-      </View>
-      {order.lines.map((line) => (
-        <View key={line.id} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-          <PieceArt kind={line.kind} spec={line.spec} width={64} />
-          <View style={{ flex: 1, gap: 6 }}>
-            <View>
-              <T v="strong">{line.qty > 1 ? `${line.qty} × ` : ''}{line.item}</T>
-              {!order.delivered && <T v="small">{stageLabel(line)}</T>}
-            </View>
-            <StageTrack line={line} />
+          <T v="small" lines={1}>{pieces(order.lines)}</T>
+          <View style={{ marginTop: 4 }}>
+            <Tag label={order.delivered ? 'Delivered' : state === 'Ready' ? `Ready, ${dueText(today, order.promised).toLowerCase()}` : dueText(today, order.promised)} tone={STATUS_TONE[state]} />
           </View>
         </View>
-      ))}
-      {problem?.problem && <Tag tone="late" icon="alert-triangle" label={`${problem.problem.stage}: ${problem.problem.text}`} />}
-      {order.total !== undefined && !order.delivered && (
-        <T v="small">{due ? `${rupees(due)} ${order.onAccount ? 'on account' : 'to collect'}` : 'Fully paid'}</T>
+      </View>
+      {!order.delivered && (
+        <View style={{ gap: 7 }}>
+          {line.stages.length > 0 && line.released && <StageTrack line={line} />}
+          <View style={s.row}>
+            <T v="small" lines={1} style={{ flexShrink: 1, color: C.ink }}>{many && !allMade(order) ? `${line.item}: ${stageLabel(line).toLowerCase()}` : stageLabel(line)}</T>
+            {order.total !== undefined && <T v="small" style={due && !order.onAccount ? { color: C.ink, fontFamily: F.bold } : undefined}>{due ? `${rupees(due)} ${order.onAccount ? 'on account' : 'due'}` : 'Fully paid'}</T>}
+          </View>
+        </View>
       )}
+      {problem?.problem && <Tag tone="late" icon="alert-triangle" label={`${problem.problem.stage}: ${problem.problem.text}`} />}
     </Card>
   );
 }
@@ -160,8 +159,8 @@ export const SignatureView = ({ paths }: { paths: string[] }) => (
 );
 
 export const p = StyleSheet.create({
-  bar: { height: 8, borderRadius: 4, backgroundColor: C.line },
-  swatch: { width: 26, height: 26, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(0,0,0,0.15)' },
-  note: { flexDirection: 'row', gap: 10, backgroundColor: C.riskSoft, borderRadius: 10, padding: 12 },
-  sign: { height: 160, borderRadius: 11, borderWidth: 1, borderColor: '#8E9290', backgroundColor: C.card, overflow: 'hidden' },
+  bar: { height: 7, borderRadius: 4, backgroundColor: C.line },
+  swatch: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: 'rgba(0,0,0,0.15)' },
+  note: { flexDirection: 'row', gap: 10, backgroundColor: C.riskSoft, borderRadius: 14, padding: 14 },
+  sign: { height: 170, borderRadius: 16, borderWidth: 1, borderColor: '#8E9290', backgroundColor: C.card, overflow: 'hidden' },
 });

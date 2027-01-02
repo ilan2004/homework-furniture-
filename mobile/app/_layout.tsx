@@ -7,11 +7,11 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { can } from '../src/domain/roles.ts';
 import { AppProvider, useApp } from '../src/store.tsx';
-import { C, F } from '../src/theme.ts';
+import { C } from '../src/theme.ts';
+import { Notice, Saving } from '../src/ui/Notice.tsx';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -58,33 +58,5 @@ function Pages() {
         <Stack.Screen name="quote/[id]" />
       </Stack.Protected>
     </Stack>
-  );
-}
-
-/** Covers the page while ERPNext answers, so a step cannot be tapped twice. */
-function Saving() {
-  const { busy } = useApp();
-  if (!busy) return null;
-  return (
-    <View accessibilityRole="progressbar" accessibilityLabel="Saving" style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(237,239,238,0.6)', alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ backgroundColor: C.ink, borderRadius: 14, paddingVertical: 16, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <ActivityIndicator color="#fff" />
-        <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 16 }}>Saving</Text>
-      </View>
-    </View>
-  );
-}
-
-function Notice() {
-  const { notice } = useApp();
-  const { top } = useSafeAreaInsets();
-  if (!notice) return null;
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: top + 10, left: 16, right: 16, alignItems: 'center' }}>
-      <View accessibilityRole="alert" accessibilityLiveRegion="polite"
-        style={{ backgroundColor: notice.bad ? C.late : C.ink, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 18, maxWidth: 560 }}>
-        <Text style={{ color: '#fff', fontFamily: F.bold, fontSize: 16, lineHeight: 22 }}>{notice.text}</Text>
-      </View>
-    </View>
   );
 }

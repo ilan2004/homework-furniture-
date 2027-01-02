@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { apply, RuleError, type Action } from '../src/domain/actions.ts';
 import { visibleOrders, visibleQuotes } from '../src/domain/roles.ts';
-import { balance, day, daysBetween, jobsAt, mustCollect, progress, stageLabel, status } from '../src/domain/rules.ts';
-import { dueText, rupees } from '../src/format.ts';
+import { balance, collectedByWeek, day, daysBetween, jobsAt, journey, mustCollect, progress, slowest, stageLabel, status } from '../src/domain/rules.ts';
+import { dueText, lasted, pieces, rupees } from '../src/format.ts';
 import { seed, USERS } from '../src/domain/seed.ts';
 import type { State } from '../src/domain/types.ts';
 
@@ -116,4 +116,41 @@ test('money and due dates read correctly', () => {
   assert.equal(dueText('2027-01-02', '2027-01-01'), '1 day late');
   assert.equal(dueText('2027-01-02', '2027-01-02'), 'Due today');
   assert.equal(dueText('2027-01-02', '2027-01-11'), 'Due in 9 days');
+});
+
+test('a quotation with several pieces becomes one order with all of them', () => {
+  let s = seed(now);
+  const spec = { wood: 'Ash', polish: 'Walnut matt', size: 'Standard' };
+  const quote = { customer: 'Sara', phone: '0000000001', showroom: 'Kochi', lines: [{ code: 'Vana Dining Table', qty: 1, spec }, { code: 'Lira Dining Chair', qty: 6, spec }] };
+  refuses(() => run(s, 'sales-kochi', { type: 'quote', quote: { ...quote, lines: [] } }), /at least one piece/);
+  s = run(s, 'sales-kochi', { type: 'quote', quote });
+  assert.equal(s.quotes[0].total, Math.round((78875 + 22404 * 6) * 1.18));
+  const address = { line: 'Demo road', city: 'Kochi', pincode: '682020', state: 'Kerala' };
+  s = run(s, 'sales-kochi', { type: 'confirm', quoteId: s.quotes[0].id, promised: today, advance: 1000, method: 'UPI', address });
+  assert.equal(pieces(s.orders[0].lines), 'Vana Dining Table, 6 × Lira Dining Chair');
+  assert.deepEqual(s.orders[0].lines.map((l) => l.stages.length), [4, 5]);
+});
+
+test('the order waits for its slowest piece', () => {
+  assert.equal(slowest(find(seed(now), 3)).item, 'Paloma Bedside Table');
+});
+
+test('the order story is newest first and hides money when money is hidden', () => {
+  const s = run(seed(now), 'upholstery', { type: 'start', orderId: id(2), lineId: '2-1' });
+  const story = journey(find(s, 2));
+  assert.deepEqual([story[0].what, story[0].by, story.at(-1)!.what], ['Upholstery started', 'Biju', 'Order made']);
+  assert.ok(story.some((x) => x.kind === 'money'));
+  assert.ok(!journey(visibleOrders(s, as('production')).find((o) => o.id === id(2))!).some((x) => x.kind === 'money'));
+});
+
+test('weekly collections run Monday to Sunday and lose nothing', () => {
+  const s = run(seed(now), 'crew-1', { type: 'pay', orderId: id(7), amount: 700, method: 'Cash' });
+  const weeks = collectedByWeek(s.orders, today);
+  assert.deepEqual(weeks.map((w) => w.week), ['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28']);
+  assert.equal(weeks[5].amount, 700);
+  assert.equal(weeks.reduce((n, w) => n + w.amount, 0), s.orders.flatMap((o) => o.payments!).reduce((n, p) => n + p.amount, 0));
+});
+
+test('job time reads like a stopwatch', () => {
+  assert.equal(lasted(new Date(2027, 0, 2, 9, 55).toISOString(), now.getTime()), '1:05');
 });

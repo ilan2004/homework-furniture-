@@ -1,7 +1,9 @@
+import { Text, View } from 'react-native';
 import Svg, { Ellipse, G, Path, Rect } from 'react-native-svg';
 import { colourOf } from '../domain/catalog.ts';
 import type { Kind, Spec } from '../domain/types.ts';
 import { useApp } from '../store.tsx';
+import { C, F, tint } from '../theme.ts';
 
 const FALLBACK = '#B9BDBB';
 
@@ -69,5 +71,24 @@ export function PieceArt({ kind, spec, width = 84 }: { kind: Kind; spec: Pick<Sp
         </G>
       )}
     </Svg>
+  );
+}
+
+/** The piece in front of a wall tinted from its own fabric, or its polish if it has none. */
+export function Plinth({ kind, spec, size = 88, tall, extra = 0 }: {
+  kind: Kind; spec: Pick<Spec, 'polish' | 'fabric'>; size?: number; /** Full-width stage of this height. */ tall?: number; /** More pieces not shown. */ extra?: number;
+}) {
+  const { catalog } = useApp();
+  const wall = tint(colourOf(catalog.fabrics, spec.fabric) ?? colourOf(catalog.polishes, spec.polish) ?? FALLBACK);
+  return (
+    <View style={{ width: tall ? '100%' : size, height: tall ?? size, borderRadius: tall ? 20 : 16, backgroundColor: wall, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      {tall && <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '27%', backgroundColor: 'rgba(0,0,0,0.05)' }} />}
+      <PieceArt kind={kind} spec={spec} width={tall ? tall * 1.12 : size * 0.84} />
+      {extra > 0 && (
+        <View style={{ position: 'absolute', right: 5, bottom: 5, minWidth: 24, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: F.bold, fontSize: 12, color: '#fff' }}>+{extra}</Text>
+        </View>
+      )}
+    </View>
   );
 }

@@ -5,10 +5,11 @@ import { api, ApiError, cleanServer } from './api.ts';
 import { apply, RuleError, type Action } from './domain/actions.ts';
 import { DEMO_CATALOG } from './domain/catalog.ts';
 import { visibleOrders, visibleQuotes } from './domain/roles.ts';
-import { day } from './domain/rules.ts';
+import { collectedByWeek, day } from './domain/rules.ts';
 import { seed, USERS } from './domain/seed.ts';
-import type { Catalog, Order, Quote, Snapshot, State, User } from './domain/types.ts';
+import type { Catalog, Order, Quote, Snapshot, State, User, Week } from './domain/types.ts';
 import { translate, type Key, type Lang } from './i18n.ts';
+import { buzz } from './ui/buzz.ts';
 import { dropKey, keepKey, readKey } from './keep.ts';
 
 /**
@@ -17,7 +18,7 @@ import { dropKey, keepKey, readKey } from './keep.ts';
  *       every change goes to ERPNext first and is refused when offline.
  * demo  invented people and orders, kept on this phone only.
  */
-const STORE = 'homework.app.v2';
+const STORE = 'homework.app.v3';
 const REFRESH_SECONDS = 60;
 /** Set for store builds, so staff never type it. See README. */
 export const BUILT_IN_SERVER = process.env.EXPO_PUBLIC_ERP_URL ?? '';
@@ -36,6 +37,8 @@ type App = {
   orders: Order[];
   quotes: Quote[];
   catalog: Catalog;
+  /** Owner only. */
+  collected?: Week[];
   today: string;
   lang: Lang;
   notice: Notice | null;
@@ -75,7 +78,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Counts changes, so a slow refresh cannot put back what was there before one.
   const turn = useRef(0);
 
-  const tell = useCallback((text: string, bad = false) => setNotice({ text, bad, id: Date.now() }), []);
+  const tell = useCallback((text: string, bad = false) => {
+    buzz(bad ? 'bad' : 'good');
+    setNotice({ text, bad, id: Date.now() });
+  }, []);
 
   const update = useCallback((change: Partial<Saved>) => {
     latest.current = { ...latest.current, ...change };
@@ -97,10 +103,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     update({ live: null });
   }, [holdKey, update]);
 
-  const receive = useCallback(({ user, orders, quotes, catalog }: Snapshot, unanswered?: Unanswered) => {
+  const receive = useCallback(({ user, orders, quotes, catalog, collected }: Snapshot, unanswered?: Unanswered) => {
     turn.current++;
     setOffline(false);
-    update({ live: { server: latest.current.live!.server, snapshot: { user, orders, quotes, catalog }, at: new Date().toISOString(), unanswered } });
+    update({ live: { server: latest.current.live!.server, snapshot: { user, orders, quotes, catalog, collected }, at: new Date().toISOString(), unanswered } });
   }, [update]);
 
   const refresh = useCallback(async () => {
@@ -168,6 +174,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       orders: demoUser ? visibleOrders(demo, demoUser) : [],
       quotes: demoUser ? visibleQuotes(demo, demoUser) : [],
       catalog: DEMO_CATALOG,
+      collected: demoUser?.role === 'owner' ? collectedByWeek(demo.orders, today) : undefined,
     };
 
     async function actLive(action: Action, done?: string): Promise<boolean> {

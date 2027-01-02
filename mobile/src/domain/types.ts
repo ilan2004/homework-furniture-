@@ -33,7 +33,8 @@ export type Line = {
   problem?: { text: string; stage: Stage; by: string; at: string };
 };
 
-export type Payment = { amount: number; method: Method; by: string; at: string };
+/** `method` can also be a mode of payment that only the office uses. */
+export type Payment = { amount: number; method: Method | (string & {}); by: string; at: string };
 
 export type Order = {
   id: string;
@@ -43,16 +44,22 @@ export type Order = {
   city: string;
   pincode?: string;
   showroom: Showroom;
+  /** Day the order was made. */
+  placed?: string;
   promised: string;
   lines: Line[];
   /** With GST. Removed for roles that may not see money. */
   total?: number;
   payments?: Payment[];
+  /** ERPNext's own figure. Without it, the payments are added up. */
+  paid?: number;
   /** Business customers billed in stages; delivery does not wait for full payment. */
   onAccount?: boolean;
   delivery?: { date: string; crewId: string };
   delivered?: { at: string; by: string; receivedBy: string; photo: string; signature: string[] };
 };
+
+export type QuoteLine = { item: string; kind: Kind; qty: number; spec: Spec };
 
 export type Quote = {
   id: string;
@@ -63,12 +70,7 @@ export type Quote = {
   pincode?: string;
   showroom: Showroom;
   date: string;
-  item: string;
-  kind: Kind;
-  qty: number;
-  /** Other pieces on the same quotation, when the office wrote it in ERPNext. */
-  more?: number;
-  spec: Spec;
+  lines: QuoteLine[];
   total: number;
   orderId?: string;
 };
@@ -81,11 +83,12 @@ export type NewQuote = {
   customer: string;
   phone: string;
   showroom: Showroom;
-  code: string;
-  qty: number;
-  spec: Spec;
+  lines: { code: string; qty: number; spec: Spec }[];
   address?: Place;
 };
+
+/** Money received in the week starting on a Monday. */
+export type Week = { week: string; amount: number };
 
 export type Product = { code: string; name: string; price: number; kind: Kind };
 export type Catalog = {
@@ -98,7 +101,7 @@ export type Catalog = {
 };
 
 /** Everything one person's phone holds. ERPNext sends exactly this. */
-export type Snapshot = { user: User; orders: Order[]; quotes: Quote[]; catalog: Catalog };
+export type Snapshot = { user: User; orders: Order[]; quotes: Quote[]; catalog: Catalog; collected?: Week[] };
 
 export type State = { orders: Order[]; quotes: Quote[] };
 export type Status = 'Late' | 'At Risk' | 'Ready' | 'On Track' | 'Delivered';

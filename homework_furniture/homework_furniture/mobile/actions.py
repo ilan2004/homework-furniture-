@@ -24,6 +24,7 @@ from homework_furniture.mobile.snapshot import (
 # The app's word -> ERPNext mode of payment
 METHODS = {"UPI": "UPI", "Cash": "Cash", "Card": "Credit Card", "Bank": "Wire Transfer"}
 QUOTE_VALID_DAYS = 30
+MAX_LINES = 30
 MAX_PHOTO_BYTES = 12 * 1024 * 1024
 
 
@@ -129,7 +130,7 @@ def all_made(order):
 
 
 def balance(order):
-    return flt(order["total"] - sum(p["amount"] for p in order["payments"]), 2)
+    return flt(order["total"] - order["paid"], 2)
 
 
 def date_of(value, message):
@@ -149,15 +150,10 @@ def quote(staff, action, made):
     name, phone, showroom = text(q.customer), text(q.phone, 20), q.showroom
     need(name and phone, "Add the customer name and phone number.")
     need(re.fullmatch(r"\+?[0-9][0-9 \-]{6,18}", phone), "Check the phone number.")
-    qty = whole(q.qty)
-    need(0 < qty <= 1000, "Quantity must be at least 1.")
     need(isinstance(showroom, str) and frappe.db.exists("Branch", showroom), "Choose a showroom.")
     need(can(staff, "seeAllOrders") or showroom == staff.showroom, "This belongs to another showroom.")
-    item = frappe.db.get_value("Item", {"name": text(q.code), "disabled": 0, "is_sales_item": 1}, "name")
-    # The price always comes from ERPNext, never from the phone.
-    price = item and get_price(item)
-    need(price, "This product has no price. Ask the office.")
-    spec = frappe._dict(q.spec or {})
+    need(isinstance(q.lines, list) and 0 < len(q.lines) <= MAX_LINES, "Add at least one piece.")
+    lines = [quote_line(line) for line in q.lines]
 
     with office(staff, made):
         customer = find_customer(name, phone) or make_customer(name, phone, made)
@@ -170,19 +166,30 @@ def quote(staff, action, made):
                 transaction_date=nowdate(), valid_till=add_days(nowdate(), QUOTE_VALID_DAYS),
                 selling_price_list=price_list(), ignore_pricing_rule=1, hw_showroom=showroom,
                 customer_address=address,
-                items=[
-                    dict(
-                        item_code=item, qty=qty, rate=price, price_list_rate=price,
-                        hw_wood=text(spec.wood), hw_polish=text(spec.polish), hw_fabric=text(spec.fabric),
-                        hw_size=text(spec.size), hw_special_note=text(spec.note, 500),
-                    )
-                ],
+                items=lines,
             )
         )
         doc.set_missing_values()
         apply_tax(doc)
         submit(doc, made)
     return doc.name
+
+
+def quote_line(given):
+    need(isinstance(given, dict), "Please update the app.")
+    given = frappe._dict(given)
+    qty = whole(given.qty)
+    need(0 < qty <= 1000, "Quantity must be at least 1.")
+    item = frappe.db.get_value("Item", {"name": text(given.code), "disabled": 0, "is_sales_item": 1}, "name")
+    # The price always comes from ERPNext, never from the phone.
+    price = item and get_price(item)
+    need(price, "This product has no price. Ask the office.")
+    spec = frappe._dict(given.spec if isinstance(given.spec, dict) else {})
+    return dict(
+        item_code=item, qty=qty, rate=price, price_list_rate=price,
+        hw_wood=text(spec.wood), hw_polish=text(spec.polish), hw_fabric=text(spec.fabric),
+        hw_size=text(spec.size), hw_special_note=text(spec.note, 500),
+    )
 
 
 def confirm(staff, action, made):

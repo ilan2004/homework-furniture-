@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { currentStage, jobsAt, status, type Job } from '../domain/rules.ts';
-import { clock, dueText } from '../format.ts';
+import { clock, dueText, lasted } from '../format.ts';
 import { translate, type Key } from '../i18n.ts';
 import { useSession } from '../store.tsx';
 import { C, STATUS_TONE } from '../theme.ts';
 import { Button, Card, Chip, Chips, Empty, s, Screen, Section, T, Tag } from '../ui/base.tsx';
-import { PieceArt } from '../ui/PieceArt.tsx';
+import { Plinth } from '../ui/PieceArt.tsx';
 import { SpecList } from '../ui/parts.tsx';
 
 const PROBLEMS: Key[] = ['material', 'damage', 'measure', 'unclear', 'machine'];
@@ -39,7 +39,7 @@ export function WorkerHome() {
     <Button label={t('cancel')} kind="soft" onPress={() => setAsking(false)} />
   ) : (
     <View style={{ flexDirection: 'row', gap: 10 }}>
-      <Button big kind="late" icon="alert-triangle" label={t('problem')} onPress={() => setAsking(true)} style={{ flex: 2, paddingHorizontal: 8 }} />
+      <Button big kind="late" icon="alert-triangle" label={t('problem')} onPress={() => setAsking(true)} style={{ flex: 2.4, paddingHorizontal: 6 }} />
       {started ? (
         <Button big kind="good" icon="check" label={t('done')} style={{ flex: 3 }}
           onPress={async () => (await act({ type: 'finish', ...ids }, `${line.item} ✓`)) && setOpenId(null)} />
@@ -72,12 +72,10 @@ export function WorkerHome() {
       ) : (
         <Card style={{ gap: 16 }}>
           <View style={s.row}>
-            <T v="strong" style={{ flexShrink: 1, color: started ? C.good : C.ink }}>{started ? `${t('working')} · ${clock(started)}` : t('doNext')}</T>
+            {started ? <Timer since={started} /> : <T v="head" style={{ flexShrink: 1 }}>{t('doNext')}</T>}
             <Tag label={dueText(today, order.promised, lang)} tone={STATUS_TONE[status(order, today)]} />
           </View>
-          <View style={{ alignItems: 'center', backgroundColor: C.bg, borderRadius: 12, paddingVertical: 14 }}>
-            <PieceArt kind={line.kind} spec={line.spec} width={210} />
-          </View>
+          <Plinth kind={line.kind} spec={line.spec} tall={190} />
           <View>
             <T v="title">{line.item}</T>
             <T v="body" style={{ color: C.sub }}>{line.qty} {line.qty > 1 || lang !== 'en' ? t('pieces') : 'piece'} · {order.customer}</T>
@@ -99,7 +97,7 @@ function NextJob({ job: { order, line }, onPress }: { job: Job; onPress: () => v
   const { today, t, lang } = useSession();
   return (
     <Card onPress={onPress} label={line.item} style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <PieceArt kind={line.kind} spec={line.spec} width={72} />
+      <Plinth kind={line.kind} spec={line.spec} size={68} />
       <View style={{ flex: 1, gap: 4 }}>
         <T v="strong">{line.qty > 1 ? `${line.qty} × ` : ''}{line.item}</T>
         {line.problem
@@ -107,5 +105,21 @@ function NextJob({ job: { order, line }, onPress }: { job: Job; onPress: () => v
           : <Tag label={dueText(today, order.promised, lang)} tone={STATUS_TONE[status(order, today)]} />}
       </View>
     </Card>
+  );
+}
+
+/** How long this job has been running. Counts on while the page is open. */
+function Timer({ since }: { since: string }) {
+  const { t } = useSession();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <View style={{ flexShrink: 1 }}>
+      <T v="title" style={{ color: C.good, fontSize: 34, lineHeight: 40, fontVariant: ['tabular-nums'] }}>{lasted(since, now)}</T>
+      <T v="small">{t('working')} · {clock(since)}</T>
+    </View>
   );
 }

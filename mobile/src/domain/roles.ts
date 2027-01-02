@@ -63,6 +63,7 @@ export function visibleOrders(state: State, user: User): Order[] {
       if (!can(user, 'seeMoney')) {
         delete copy.total;
         delete copy.payments;
+        delete copy.paid;
       }
       if (!can(user, 'seeContact')) {
         copy.phone = '';

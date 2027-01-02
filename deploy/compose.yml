@@ -1,7 +1,7 @@
 name: homework-erp
 
 x-app: &app
-  image: homework-erp:16.64.0-2
+  image: homework-erp:16.64.0-3
   pull_policy: never
   restart: unless-stopped
   cgroup_parent: homeworkerp.slice

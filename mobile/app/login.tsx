@@ -6,6 +6,7 @@ import { USERS } from '../src/domain/seed.ts';
 import type { User } from '../src/domain/types.ts';
 import { BUILT_IN_SERVER, useApp } from '../src/store.tsx';
 import { C } from '../src/theme.ts';
+import { Plinth } from '../src/ui/PieceArt.tsx';
 import { Button, Card, Field, s, Screen, T, type IconName } from '../src/ui/base.tsx';
 
 const ICON: Record<User['role'], IconName> = {
@@ -46,7 +47,8 @@ function SignIn({ onDemo }: { onDemo: () => void }) {
   return (
     <Screen>
       <Logo />
-      <View style={{ marginBottom: 6 }}>
+      <Plinth kind="sofa" spec={{ polish: 'Walnut matt', fabric: 'Olive linen' }} tall={150} />
+      <View style={{ marginBottom: 6, marginTop: 10 }}>
         <T v="title">Sign in</T>
         <T v="small">Use the same username and password as ERPNext.</T>
       </View>
@@ -80,7 +82,7 @@ function DemoPeople({ onBack }: { onBack: () => void }) {
       </View>
       {USERS.map((u) => (
         <Card key={u.id} onPress={() => enterDemo(u.id)} label={`${u.name}, ${ROLE_INFO[u.role].title}`} style={[s.row, { justifyContent: 'flex-start', gap: 14, paddingVertical: 14 }]}>
-          <View style={{ width: 44, height: 44, borderRadius: 11, backgroundColor: C.bronzeSoft, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: C.bronzeSoft, alignItems: 'center', justifyContent: 'center' }}>
             <Feather name={ICON[u.role]} size={20} color={C.bronze} />
           </View>
           <View style={{ flex: 1 }}>

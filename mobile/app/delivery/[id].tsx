@@ -1,15 +1,17 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
 import { Image, Linking, Platform, View } from 'react-native';
 import { balance, mustCollect } from '../../src/domain/rules.ts';
 import { clock, rupees, where } from '../../src/format.ts';
 import { useSession } from '../../src/store.tsx';
-import { Button, Card, Empty, Field, s, Screen, T, Tag } from '../../src/ui/base.tsx';
+import { C } from '../../src/theme.ts';
+import { Button, Card, Empty, Field, Screen, T, Tag } from '../../src/ui/base.tsx';
 import { p, Signature, SignatureView, SpecList } from '../../src/ui/parts.tsx';
 import { PayForm } from '../../src/ui/PayForm.tsx';
-import { PieceArt } from '../../src/ui/PieceArt.tsx';
+import { Plinth } from '../../src/ui/PieceArt.tsx';
 
 export default function Delivery() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -57,7 +59,7 @@ export default function Delivery() {
   const pieces = order.lines.map((l) => (
     <Card key={l.id}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <PieceArt kind={l.kind} spec={l.spec} width={96} />
+        <Plinth kind={l.kind} spec={l.spec} size={84} />
         <T v="head" style={{ flex: 1 }}>{l.qty > 1 ? `${l.qty} × ` : ''}{l.item}</T>
       </View>
       <SpecList kind={l.kind} spec={l.spec} />
@@ -87,22 +89,32 @@ export default function Delivery() {
       {header}
       {pieces}
       <Card>
-        <T v="head">{collect ? `${t('collect')} ${rupees(balance(order))}` : order.onAccount ? t('onAccount') : t('paid')}</T>
+        <Step n={1} done={!collect} title={collect ? `${t('collect')} ${rupees(balance(order))}` : order.onAccount ? t('onAccount') : t('paid')} />
         {collect && <PayForm key={balance(order)} order={order} />}
       </Card>
       <Card>
-        <T v="head">{t('photo')}</T>
+        <Step n={2} done={!!photo.uri} title={t('photo')} />
         {!!photo.uri && <Image source={{ uri: photo.uri }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 10 }} accessibilityLabel={t('photo')} />}
         <Button kind={photo.uri ? 'soft' : 'main'} icon="camera" label={photo.uri ? t('retake') : t('takePhoto')} onPress={takePhoto} />
       </Card>
       <Card>
+        <Step n={3} done={!!receivedBy.trim() && signature.length > 0} title={t('sign')} />
         <Field label={t('receivedBy')} value={receivedBy} onChangeText={setReceivedBy} autoCapitalize="words" />
-        <View style={s.row}>
-          <T v="strong">{t('sign')}</T>
-          {signature.length > 0 && <Button kind="soft" label={t('clear')} onPress={() => setSignature([])} />}
-        </View>
         <Signature value={signature} onChange={setSignature} onDrawing={setDrawing} />
+        {signature.length > 0 && <Button kind="plain" icon="rotate-ccw" label={t('clear')} onPress={() => setSignature([])} />}
       </Card>
     </Screen>
+  );
+}
+
+/** Numbered heading that turns into a tick, so the crew sees what is left. */
+function Step({ n, done, title }: { n: number; done: boolean; title: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} accessible accessibilityLabel={`${title}${done ? ', done' : ''}`}>
+      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: done ? C.good : C.bronzeSoft, alignItems: 'center', justifyContent: 'center' }}>
+        {done ? <Feather name="check" size={18} color="#fff" /> : <T v="strong" style={{ color: C.bronze }}>{n}</T>}
+      </View>
+      <T v="head" style={{ flex: 1 }}>{title}</T>
+    </View>
   );
 }

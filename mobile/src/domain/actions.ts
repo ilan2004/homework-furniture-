@@ -55,15 +55,21 @@ export function apply(state: State, user: User, action: Action, now: Date, today
   if (action.type === 'quote') {
     const q = action.quote;
     need(q.customer.trim() && q.phone.trim(), 'Add the customer name and phone number.');
-    need(Number.isInteger(q.qty) && q.qty > 0, 'Quantity must be at least 1.');
+    need(q.lines.length > 0, 'Add at least one piece.');
+    need(q.lines.every((l) => Number.isInteger(l.qty) && l.qty > 0), 'Quantity must be at least 1.');
     need(can(user, 'seeAllOrders') || q.showroom === user.showroom, 'This belongs to another showroom.');
     const id = nextId('SAL-QTN', state.quotes.map((x) => x.id), now.getFullYear());
-    const product = DEMO_CATALOG.products.find((p) => p.code === q.code);
-    if (!product) throw new RuleError('This product has no price. Ask the office.');
-    const { customer, phone, showroom, qty, spec } = q;
+    let net = 0;
+    const lines = q.lines.map(({ code, qty, spec }) => {
+      const product = DEMO_CATALOG.products.find((p) => p.code === code);
+      if (!product) throw new RuleError('This product has no price. Ask the office.');
+      net += product.price * qty;
+      return { item: product.name, kind: product.kind, qty, spec };
+    });
+    const { customer, phone, showroom } = q;
     const place = q.address ? needPlace(q.address) : { address: '', city: '' };
-    const total = Math.round(product.price * qty * (1 + GST));
-    const made = { id, customer: customer.trim(), phone: phone.trim(), showroom, qty, spec, ...place, date: today, item: product.name, kind: product.kind, total };
+    const total = Math.round(net * (1 + GST));
+    const made = { id, customer: customer.trim(), phone: phone.trim(), showroom, lines, ...place, date: today, total };
     return { ...state, quotes: [made, ...state.quotes] };
   }
 
@@ -83,20 +89,16 @@ export function apply(state: State, user: User, action: Action, now: Date, today
       phone: q.phone,
       ...place,
       showroom: q.showroom,
+      placed: today,
       promised: action.promised,
       total: q.total,
       payments: [{ amount: action.advance, method: action.method, by: user.name, at }],
-      lines: [
-        {
-          id: `${id}-1`,
-          item: q.item,
-          kind: q.kind,
-          qty: q.qty,
-          spec: q.spec,
-          released: false,
-          stages: stagesFor(q.kind).map((stage) => ({ stage })),
-        },
-      ],
+      lines: q.lines.map((line, i) => ({
+        ...line,
+        id: `${id}-${i + 1}`,
+        released: false,
+        stages: stagesFor(line.kind).map((stage) => ({ stage })),
+      })),
     };
     return {
       orders: [order, ...state.orders],

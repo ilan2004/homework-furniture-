@@ -2,9 +2,13 @@ import type { Status } from './domain/types.ts';
 
 /** Ink and bronze come from the Homework logo. */
 export const C = {
-  bg: '#EDEFEE',
+  bg: '#F0F2F1',
   card: '#FFFFFF',
   ink: '#231F20',
+  /** Panels on ink. */
+  inkSoft: '#3A3536',
+  onInk: '#C9C4BF',
+  gold: '#D9AE62',
   sub: '#5B5D5C',
   line: '#DADEDC',
   bronze: '#6D4F1F',
@@ -43,3 +47,10 @@ export const STATUS_TONE: Record<Status, Tone> = {
   'On Track': 'good',
   Delivered: 'plain',
 };
+
+/** A paler version of a fabric or polish colour, for the wall behind the piece. */
+export function tint(hex: string, white = 0.8): string {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (v: number) => Math.round(v + (255 - v) * white);
+  return `rgb(${mix(n >> 16)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
+}

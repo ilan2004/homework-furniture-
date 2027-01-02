@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Tabs } from 'expo-router/js-tabs';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabsFor, type TabName } from '../../src/domain/roles.ts';
 import { useSession } from '../../src/store.tsx';
@@ -25,7 +26,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: C.ink,
         tabBarInactiveTintColor: C.sub,
         tabBarLabelStyle: { fontFamily: F.bold, fontSize: 12, lineHeight: 17 },
-        tabBarStyle: { backgroundColor: C.card, borderTopColor: C.line, height: 64 + bottom, paddingTop: 5, paddingBottom: bottom + 5 },
+        tabBarStyle: { backgroundColor: C.card, borderTopWidth: 0, height: 78 + bottom, paddingTop: 8, paddingBottom: bottom + 6 },
         sceneStyle: { backgroundColor: C.bg },
       }}
     >
@@ -35,7 +36,12 @@ export default function TabLayout() {
             name={name}
             options={{
               title: ALL[name].title,
-              tabBarIcon: ({ focused }) => <Feather name={ALL[name].icon} size={22} color={focused ? C.ink : C.sub} />,
+              tabBarIcon: ({ focused }) => (
+                <View style={{ width: 58, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? C.ink : 'transparent' }}>
+                  <Feather name={ALL[name].icon} size={20} color={focused ? '#fff' : C.sub} />
+                </View>
+              ),
+              tabBarIconStyle: { width: 58, height: 32 },
             }}
           />
         </Tabs.Protected>

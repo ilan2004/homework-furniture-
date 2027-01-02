@@ -1,13 +1,22 @@
 import { ROLE_INFO } from '../../src/domain/roles.ts';
 import { LANGS } from '../../src/i18n.ts';
 import { useSession } from '../../src/store.tsx';
-import { Button, Card, Chip, Chips, Fact, Screen, T } from '../../src/ui/base.tsx';
+import { C } from '../../src/theme.ts';
+import { View } from 'react-native';
+import { Button, Card, Chip, Chips, Fact, Initial, Screen, T } from '../../src/ui/base.tsx';
 
 export default function Me() {
   const { user, lang, setLang, signOut, resetDemo, live, server } = useSession();
   const translated = user.role === 'worker' || user.role === 'delivery';
   return (
-    <Screen title={user.name} sub={ROLE_INFO[user.role].title}>
+    <Screen title="Me">
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: C.ink, borderRadius: 26, padding: 20 }}>
+        <Initial name={user.name} size={60} />
+        <View style={{ flexShrink: 1 }}>
+          <T v="title" style={{ color: '#fff', fontSize: 24, lineHeight: 30 }}>{user.name}</T>
+          <T v="body" style={{ color: C.onInk }}>{ROLE_INFO[user.role].title}</T>
+        </View>
+      </Card>
       {(user.showroom || user.stage) && (
         <Card>
           {user.showroom && <Fact label="Showroom" value={user.showroom} strong />}

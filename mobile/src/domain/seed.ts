@@ -40,7 +40,7 @@ export function seed(now: Date): State {
     };
   };
   const order = (
-    o: Omit<Order, 'id' | 'promised' | 'total' | 'payments' | 'lines'>,
+    o: Omit<Order, 'id' | 'placed' | 'promised' | 'total' | 'payments' | 'lines'>,
     n: number,
     dueIn: number,
     paidPercent: number,
@@ -52,9 +52,10 @@ export function seed(now: Date): State {
     return {
       ...o,
       id: `SAL-ORD-${now.getFullYear()}-0000${n}`,
+      placed: day(now, n * 4 - 40),
       promised: day(now, dueIn),
       total,
-      payments: [{ amount: Math.round((total * paidPercent) / 100), method: 'UPI', by: 'Showroom', at: at(30) }],
+      payments: [{ amount: Math.round((total * paidPercent) / 100), method: 'UPI', by: 'Showroom', at: at(40 - n * 4) }],
       lines,
     };
   };
@@ -110,11 +111,11 @@ export function seed(now: Date): State {
         city: 'Kochi',
         showroom: 'Kochi',
         date: day(now, -2),
-        item: 'Eleanor Sofa',
-        kind: 'sofa',
-        qty: 1,
-        spec: { wood: 'Solid ash wood', polish: 'Natural matt', fabric: 'Slate wool', size: '4 seater' },
-        total: withGst(product('Eleanor Sofa').price),
+        lines: [
+          { item: 'Eleanor Sofa', kind: 'sofa', qty: 1, spec: { wood: 'Solid ash wood', polish: 'Natural matt', fabric: 'Slate wool', size: '4 seater' } },
+          { item: 'Lento Center Table', kind: 'small', qty: 1, spec: { wood: 'Solid ash wood', polish: 'Natural matt', size: 'Standard' } },
+        ],
+        total: withGst(product('Eleanor Sofa').price + product('Lento Center Table').price),
       },
     ],
   };

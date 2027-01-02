@@ -6,7 +6,8 @@ import { useSession } from '../store.tsx';
 import { STATUS_TONE } from '../theme.ts';
 import { Button, Card, Empty, s, Screen, Section, T, Tag } from '../ui/base.tsx';
 import { OrderCard, SpecList } from '../ui/parts.tsx';
-import { PieceArt } from '../ui/PieceArt.tsx';
+import { Plinth } from '../ui/PieceArt.tsx';
+import { MeButton } from './Hello.tsx';
 
 export function ProductionHome() {
   const { orders, today, user, act } = useSession();
@@ -19,7 +20,7 @@ export function ProductionHome() {
   const clear = !stuck.length && !unplanned.length && !noTruck.length;
 
   return (
-    <Screen title={`Hello, ${user.name}`} sub={`${stuck.length + unplanned.length + noTruck.length} things waiting for you`}>
+    <Screen title={`Hello, ${user.name}`} sub={`${stuck.length + unplanned.length + noTruck.length} things waiting for you`} right={<MeButton />}>
       {clear && <Card><Empty icon="check-circle" title="All clear" hint="Problems, new orders and finished orders show up here." /></Card>}
 
       {stuck.length > 0 && (
@@ -64,7 +65,7 @@ export function PieceHead({ order, line }: Job) {
   const { today } = useSession();
   return (
     <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-      <PieceArt kind={line.kind} spec={line.spec} width={80} />
+      <Plinth kind={line.kind} spec={line.spec} size={76} />
       <View style={{ flex: 1, gap: 4 }}>
         <T v="head">{line.qty > 1 ? `${line.qty} × ` : ''}{line.item}</T>
         <View style={[s.row, { justifyContent: 'flex-start', flexWrap: 'wrap', gap: 8 }]}>

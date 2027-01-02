@@ -63,6 +63,11 @@ class TestMobile(unittest.TestCase):
         self.assertEqual(len([o for o in owner["orders"] if not o.get("delivered")]), 4)
         self.assertEqual({o["showroom"] for o in view("kochi")["orders"]}, {"Kochi"})
         self.assertEqual(view("truck")["orders"], [])
+        self.assertNotIn("collected", view("kochi"))
+        self.assertEqual(len(owner["collected"]), 6)
+        self.assertGreater(sum(week["amount"] for week in owner["collected"]), 0)
+        for o in owner["orders"]:
+            self.assertAlmostEqual(sum(p["amount"] for p in o["payments"]), o["paid"], 1, o["id"])
         jobs = view("upholstery")["orders"]
         self.assertEqual([l["item"] for o in jobs for l in o["lines"]], ["Eleanor Sofa"])
         for who in ("production", "upholstery", "polishing"):
@@ -70,9 +75,11 @@ class TestMobile(unittest.TestCase):
             self.assertTrue(data["orders"])
             self.assertEqual(data["quotes"], [])
             self.assertEqual(data["catalog"]["products"], [])
+            self.assertNotIn("collected", data)
             for o in data["orders"]:
                 self.assertNotIn("total", o)
                 self.assertNotIn("payments", o)
+                self.assertNotIn("paid", o)
                 self.assertEqual(o["phone"] + o["address"], "")
 
     def test_2_app_roles_open_nothing_else_in_erpnext(self):
@@ -107,22 +114,25 @@ class TestMobile(unittest.TestCase):
         self.refuses("received", "kochi", "pay", orderId=rahul["id"], amount="5", method="Cash")
         self.refuses("not finished", "production", "schedule", orderId=rahul["id"], date=nowdate(), crewId=USERS["truck"])
         self.refuses("another showroom", "kochi", "quote", quote=dict(
-            customer="X", phone="0000000009", showroom="Calicut", code="Ektha Sofa", qty=1, spec={}))
+            customer="X", phone="0000000009", showroom="Calicut", lines=[dict(code="Ektha Sofa", qty=1, spec={})]))
 
     def test_5_same_payment_sent_twice_counts_once(self):
         rahul = order_of(view("kochi"), "Rahul")
-        before = rahul["payments"][0]["amount"]
+        before = rahul["paid"]
         same = str(uuid.uuid4())
         for _ in range(2):
             data = do("kochi", "pay", same, orderId=rahul["id"], amount=1000, method="UPI")
-        self.assertEqual(order_of(data, "Rahul")["payments"][0]["amount"], before + 1000)
+        rahul = order_of(data, "Rahul")
+        self.assertEqual(rahul["paid"], before + 1000)
+        last = rahul["payments"][-1]
+        self.assertEqual((last["amount"], last["method"], last["by"]), (1000, "UPI", "Faisal"))
         self.assertEqual(frappe.db.get_value("Homework Phone Action", same, "user"), USERS["kochi"])
 
     def test_6_whole_order_from_quotation_to_signature(self):
         address = dict(line="Demo road", city="Kochi", pincode="682020", state="Kerala")
-        wish = dict(customer="Sara Mathew (Demo)", phone="+91 00000 00042", showroom="Kochi", code="Eleanor Sofa", qty=1,
-                    spec=dict(wood="Solid ash wood", polish="Walnut matt", fabric="Ink velvet", size="3 seater", note="Narrow <b>lift</b>"),
-                    price=1, total=1)
+        wish = dict(customer="Sara Mathew (Demo)", phone="+91 00000 00042", showroom="Kochi", total=1, lines=[
+                    dict(code="Eleanor Sofa", qty=1, price=1, spec=dict(
+                        wood="Solid ash wood", polish="Walnut matt", fabric="Ink velvet", size="3 seater", note="Narrow <b>lift</b>"))])
         data = do("kochi", "quote", quote=wish)
         quote = next(q for q in data["quotes"] if q["customer"].startswith("Sara"))
         self.assertEqual(quote["total"], round(113057 * 1.18))  # the phone's own price is ignored
@@ -131,7 +141,7 @@ class TestMobile(unittest.TestCase):
         self.refuses("not found", "calicut", "confirm", **deal)
         data = do("kochi", "confirm", address=address, **deal)
         order = order_of(data, "Sara")
-        self.assertEqual(flt(order["total"] - order["payments"][0]["amount"]), quote["total"] - 50000)
+        self.assertEqual(flt(order["total"] - order["paid"]), quote["total"] - 50000)
         self.assertEqual(frappe.db.get_value("Sales Order", order["id"], ["owner", "hw_showroom"]), (USERS["kochi"], "Kochi"))
 
         piece = dict(orderId=order["id"], lineId=order["lines"][0]["id"])
@@ -173,9 +183,11 @@ class TestMobile(unittest.TestCase):
         self.assertEqual((saved.size, len(saved.getexif())), ((1600, 800), 0))
 
     def test_7_other_state_tax_and_hotel_on_account(self):
-        data = do("owner", "quote", quote=dict(customer="Dev (Demo)", phone="0000000077", showroom="Bangalore", code="Lento Center Table",
-                  qty=2, spec={}, address=None))
+        data = do("owner", "quote", quote=dict(customer="Dev (Demo)", phone="0000000077", showroom="Bangalore", address=None, lines=[
+                  dict(code="Lento Center Table", qty=2, spec={}), dict(code="Vana Dining Table", qty=1, spec=dict(size="6 seater"))]))
         q = next(x for x in data["quotes"] if x["customer"] == "Dev (Demo)")
+        self.assertEqual([(l["item"], l["qty"]) for l in q["lines"]], [("Lento Center Table", 2), ("Vana Dining Table", 1)])
+        self.assertEqual(q["total"], round((13500 * 2 + 78875) * 1.18))
         data = do("owner", "confirm", quoteId=q["id"], promised=add_days(nowdate(), 30), advance=1000, method="Card",
                   address=dict(line="1st Main", city="Bengaluru", pincode="560038", state="Karnataka"))
         name = order_of(data, "Dev")["id"]
