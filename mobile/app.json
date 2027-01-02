@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Homework Staff",
+    "slug": "homework-staff",
+    "scheme": "homeworkstaff",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#EDEFEE",
+    "ios": {
+      "bundleIdentifier": "in.homeworkliving.staff",
+      "supportsTablet": false,
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "in.homeworkliving.staff",
+      "adaptiveIcon": {
+        "backgroundColor": "#6D4F1F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-foreground.png"
+      }
+    },
+    "web": { "favicon": "./assets/favicon.png" },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 140, "backgroundColor": "#EDEFEE" }],
+      ["expo-image-picker", {
+        "cameraPermission": "Take a photo of furniture delivered to the customer.",
+        "photosPermission": false,
+        "microphonePermission": false
+      }]
+    ]
+  }
+}
